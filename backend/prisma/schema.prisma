@@ -1,0 +1,209 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===== ENUMS (status sebagai enum — kunci aturan R1) =====
+
+enum Role {
+  DONOR
+  ORGANIZATION
+  ADMIN
+}
+
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+}
+
+enum OrganizationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum CampaignStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  PUBLISHED
+  REJECTED
+  WITHDRAWN
+  CLOSED
+}
+
+enum DonationStatus {
+  PENDING
+  PROOF_SUBMITTED
+  VERIFIED
+  REJECTED
+  CANCELLED
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AllocationType {
+  WILDLIFE
+  COMMUNITY
+  FOREST
+  CIVIC
+  OTHER
+}
+
+// ===== MODELS =====
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(DONOR)
+  status       AccountStatus @default(ACTIVE)
+  organization Organization?
+  donations    Donation[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime      @default(now())
+
+  @@index([role, status])
+}
+
+model Organization {
+  id                 String             @id @default(cuid())
+  ownerId            String             @unique
+  owner              User               @relation(fields: [ownerId], references: [id])
+  name               String
+  description        String
+  verificationStatus OrganizationStatus @default(PENDING)
+  documentUrl        String?
+  campaigns          Campaign[]
+
+  @@index([verificationStatus])
+}
+
+model Issue {
+  id        String        @id @default(cuid())
+  title     String
+  slug      String        @unique
+  category  String
+  summary   String
+  location  String?
+  status    ContentStatus @default(DRAFT)
+  news      IssueNews[]
+  campaigns Campaign[]
+  createdAt DateTime      @default(now())
+
+  @@index([status, category])
+}
+
+model News {
+  id          String        @id @default(cuid())
+  title       String
+  summary     String
+  sourceName  String
+  sourceUrl   String
+  publishedAt DateTime
+  status      ContentStatus @default(DRAFT)
+  issues      IssueNews[]
+  createdAt   DateTime      @default(now())
+
+  @@index([status, publishedAt])
+}
+
+// M2M Issue <-> News melalui tabel penghubung
+model IssueNews {
+  issueId String
+  newsId  String
+  issue   Issue  @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  news    News   @relation(fields: [newsId], references: [id], onDelete: Cascade)
+
+  @@id([issueId, newsId])
+}
+
+model Campaign {
+  id             String            @id @default(cuid())
+  organizationId String
+  issueId        String
+  title          String
+  description    String
+  category       AllocationType
+  targetAmount   Decimal           @db.Decimal(14, 2)
+  startAt        DateTime
+  endAt          DateTime
+  status         CampaignStatus    @default(DRAFT)
+  rejectionReason String?
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  issue          Issue             @relation(fields: [issueId], references: [id])
+  donations      Donation[]
+  reports        DisbursementReport[]
+  createdAt      DateTime          @default(now())
+
+  @@index([status, category])
+  @@index([organizationId])
+  @@index([issueId])
+}
+
+model Donation {
+  id            String             @id @default(cuid())
+  donorId       String
+  campaignId    String
+  amount        Decimal            @db.Decimal(14, 2)
+  referenceCode String             @unique
+  proofUrl      String?
+  status        DonationStatus     @default(PENDING)
+  verifiedAt    DateTime?
+  donor         User               @relation(fields: [donorId], references: [id])
+  campaign      Campaign           @relation(fields: [campaignId], references: [id])
+  allocations   DonationAllocation[]
+  createdAt     DateTime           @default(now())
+
+  @@index([campaignId, status])
+  @@index([donorId])
+}
+
+// Induk-detail: Donation (1) -> (N) DonationAllocation
+model DonationAllocation {
+  id         String        @id @default(cuid())
+  donationId String
+  type       AllocationType
+  amount     Decimal       @db.Decimal(14, 2)
+  note       String?
+  donation   Donation      @relation(fields: [donationId], references: [id], onDelete: Cascade)
+
+  @@index([donationId])
+}
+
+model DisbursementReport {
+  id                String   @id @default(cuid())
+  campaignId        String
+  amount            Decimal  @db.Decimal(14, 2)
+  purpose           String
+  recipientOrPartner String
+  evidenceUrl       String?
+  reportDate        DateTime
+  campaign          Campaign @relation(fields: [campaignId], references: [id])
+
+  @@index([campaignId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  entityType String
+  entityId   String
+  detail    String
+  createdAt  DateTime @default(now())
+  actor      User     @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+}

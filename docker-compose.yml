@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ruangaksi-db
+    environment:
+      POSTGRES_USER: ruangaksi
+      POSTGRES_PASSWORD: ruangaksi
+      POSTGRES_DB: ruangaksi
+    ports:
+      - "5432:5432"
+    volumes:
+      - ruangaksi_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ruangaksi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  ruangaksi_pgdata:
