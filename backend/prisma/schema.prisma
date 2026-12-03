@@ -102,6 +102,7 @@ model Issue {
   createdAt DateTime      @default(now())
 
   @@index([status, category])
+  @@index([title])
 }
 
 model News {
@@ -116,6 +117,7 @@ model News {
   createdAt   DateTime      @default(now())
 
   @@index([status, publishedAt])
+  @@index([title])
 }
 
 // M2M Issue <-> News melalui tabel penghubung
@@ -126,6 +128,7 @@ model IssueNews {
   news    News   @relation(fields: [newsId], references: [id], onDelete: Cascade)
 
   @@id([issueId, newsId])
+  @@index([newsId])
 }
 
 model Campaign {
@@ -149,6 +152,7 @@ model Campaign {
   @@index([status, category])
   @@index([organizationId])
   @@index([issueId])
+  @@index([title])
 }
 
 model Donation {

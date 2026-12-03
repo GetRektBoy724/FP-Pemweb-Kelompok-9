@@ -1,17 +1,18 @@
 import { Router } from "express";
 
-// TODO (Anggota B): /api/issues, /api/news — CRUD + kurasi,
+// TODO (Anggota B): /api/issues dan /api/news — CRUD + kurasi,
 // relasi M2M IssueNews, list dengan search/filter/sort/pagination.
+// Dua router terpisah, di-mount eksplisit oleh index.js.
 // Kontrak: docs/Final_Project_RuangAksi.docx §5.2
 
-const router = Router();
+export const issueRouter = Router();
 
-router.get("/issues", (_req, res) => {
+issueRouter.get("/", (_req, res) => {
   res.json({ data: { message: "TODO: issues routes (Anggota B)" } });
 });
 
-router.get("/news", (_req, res) => {
+export const newsRouter = Router();
+
+newsRouter.get("/", (_req, res) => {
   res.json({ data: { message: "TODO: news routes (Anggota B)" } });
 });
-
-export default router;

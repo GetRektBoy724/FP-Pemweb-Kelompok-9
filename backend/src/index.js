@@ -1,6 +1,8 @@
 import "dotenv/config";
+import path from "node:path";
 import express from "express";
 import cookieParser from "cookie-parser";
+import cookieSession from "cookie-session";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -8,6 +10,18 @@ const PORT = process.env.PORT ?? 3000;
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(
+  cookieSession({
+    name: "ruangaksi-session",
+    secret: process.env.SESSION_SECRET ?? "dev-secret",
+    maxAge: 24 * 60 * 60 * 1000,
+    httpOnly: true,
+    sameSite: "lax",
+  })
+);
+
+const UPLOAD_DIR = process.env.UPLOAD_DIR ?? "uploads";
+app.use("/uploads", express.static(path.resolve(UPLOAD_DIR)));
 
 // Cek kesehatan server + database
 import { prisma } from "./lib/prisma.js";
@@ -24,17 +38,24 @@ app.get("/api/health", async (_req, res) => {
 // Stub per domain — implementasi oleh pemilik domain (lihat routes/README.md).
 import authRoutes from "./routes/auth.js";
 import organizationsRoutes from "./routes/organizations.js";
-import contentRoutes from "./routes/content.js";
+import adminOrganizationsRoutes from "./routes/adminOrganizations.js";
+import { issueRouter, newsRouter } from "./routes/content.js";
 import campaignsRoutes from "./routes/campaigns.js";
 import donationsRoutes from "./routes/donations.js";
+import adminDonationsRoutes from "./routes/adminDonations.js";
+import myDonationsRoutes from "./routes/myDonations.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import auditRoutes from "./routes/audit.js";
 
 app.use("/api/auth", authRoutes);
 app.use("/api/organizations", organizationsRoutes);
-app.use("/api", contentRoutes);
+app.use("/api/admin/organizations", adminOrganizationsRoutes);
+app.use("/api/issues", issueRouter);
+app.use("/api/news", newsRouter);
 app.use("/api/campaigns", campaignsRoutes);
 app.use("/api/donations", donationsRoutes);
+app.use("/api/admin/donations", adminDonationsRoutes);
+app.use("/api/my-donations", myDonationsRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/admin/audit", auditRoutes);
 
