@@ -23,7 +23,6 @@ test("GET /api/nonexistent — 404 dengan kontrak error", async () => {
 
 test("rute kontrak terpasang dengan benar (stub merespons)", async () => {
   const stubs = [
-    ["GET", "/api/auth"],
     ["POST", "/api/organizations/register"],
     ["GET", "/api/admin/organizations"],
     ["GET", "/api/issues"],
@@ -43,7 +42,7 @@ test("rute kontrak terpasang dengan benar (stub merespons)", async () => {
   }
 });
 
-test("sesi cookie terpasang — respons login/umum tidak error middleware", async () => {
-  const res = await fetch(`${BASE_URL}/api/auth`);
-  assert.equal(res.status, 200);
+test("GET /api/me tanpa sesi — 401", async () => {
+  const res = await fetch(`${BASE_URL}/api/me`);
+  assert.equal(res.status, 401);
 });

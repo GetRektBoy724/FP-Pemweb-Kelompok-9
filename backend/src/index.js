@@ -36,7 +36,8 @@ app.get("/api/health", async (_req, res) => {
 
 // ===== ROUTES =====
 // Stub per domain — implementasi oleh pemilik domain (lihat routes/README.md).
-import authRoutes from "./routes/auth.js";
+import authRoutes, { meHandler } from "./routes/auth.js";
+import { requireAuth } from "./middleware/auth.js";
 import organizationsRoutes from "./routes/organizations.js";
 import adminOrganizationsRoutes from "./routes/adminOrganizations.js";
 import { issueRouter, newsRouter } from "./routes/content.js";
@@ -48,6 +49,7 @@ import dashboardRoutes from "./routes/dashboard.js";
 import auditRoutes from "./routes/audit.js";
 
 app.use("/api/auth", authRoutes);
+app.get("/api/me", requireAuth, meHandler);
 app.use("/api/organizations", organizationsRoutes);
 app.use("/api/admin/organizations", adminOrganizationsRoutes);
 app.use("/api/issues", issueRouter);
