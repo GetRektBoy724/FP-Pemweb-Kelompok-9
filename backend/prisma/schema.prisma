@@ -85,6 +85,7 @@ model Organization {
   verificationStatus OrganizationStatus @default(PENDING)
   documentUrl        String?
   campaigns          Campaign[]
+  createdAt          DateTime           @default(now())
 
   @@index([verificationStatus])
 }
