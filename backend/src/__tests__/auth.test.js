@@ -54,6 +54,19 @@ test("register email duplikat → 409", async () => {
   assert.equal(second.status, 409);
 });
 
+test("register email kapital/whitespace dinormalisasi → 409 terhadap duplikat", async () => {
+  const mail = email("norm");
+  const first = await post("/api/auth/register", {
+    name: "Norm One", email: mail, password: "password123",
+  });
+  assert.equal(first.status, 201);
+  const variant = `  ${mail.toUpperCase()}  `;
+  const second = await post("/api/auth/register", {
+    name: "Norm Two", email: variant, password: "password123",
+  });
+  assert.equal(second.status, 409);
+});
+
 test("register invalid → 422 dengan errors per field", async () => {
   const res = await post("/api/auth/register", {
     name: "A", email: "bukan-email", password: "pendek",

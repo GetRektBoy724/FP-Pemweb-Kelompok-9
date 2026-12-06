@@ -1,7 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { prisma } from "../lib/prisma.js";
-import { requireAuth } from "../middleware/auth.js";
 import { registerSchema, loginSchema, validate } from "../validators/schemas.js";
 
 const router = Router();
@@ -61,6 +60,9 @@ router.post("/login", async (req, res, next) => {
     if (user.status === "REJECTED") {
       return res.status(403).json({ message: "Akun ditolak oleh admin" });
     }
+    if (user.status !== "ACTIVE") {
+      return res.status(403).json({ message: "Akun tidak dapat login" });
+    }
     if (user.role === "ORGANIZATION" && user.organization) {
       if (user.organization.verificationStatus === "PENDING") {
         return res.status(403).json({ message: "Organisasi masih menunggu verifikasi admin" });
@@ -70,7 +72,6 @@ router.post("/login", async (req, res, next) => {
       }
     }
     req.session.userId = user.id;
-    req.session.role = user.role;
     res.json({ data: profile(user) });
   } catch (err) {
     next(err);
@@ -80,10 +81,6 @@ router.post("/login", async (req, res, next) => {
 router.post("/logout", (req, res) => {
   req.session = null;
   res.json({ data: { ok: true } });
-});
-
-router.get("/me", requireAuth, (req, res) => {
-  res.json({ data: profile(req.user) });
 });
 
 export function meHandler(req, res) {

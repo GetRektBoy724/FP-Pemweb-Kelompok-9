@@ -8,12 +8,17 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 const app = express();
 const PORT = process.env.PORT ?? 3000;
 
+if (!process.env.SESSION_SECRET) {
+  console.error("SESSION_SECRET wajib diisi — salin backend/.env.example ke backend/.env");
+  process.exit(1);
+}
+
 app.use(express.json());
 app.use(cookieParser());
 app.use(
   cookieSession({
     name: "ruangaksi-session",
-    secret: process.env.SESSION_SECRET ?? "dev-secret",
+    secret: process.env.SESSION_SECRET,
     maxAge: 24 * 60 * 60 * 1000,
     httpOnly: true,
     sameSite: "lax",
