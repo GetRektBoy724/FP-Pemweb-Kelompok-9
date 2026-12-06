@@ -171,3 +171,23 @@ test("login gate: org PENDING tidak bisa login — setelah verify bisa", async (
   });
   assert.equal(blocked.status, 403);
 });
+
+test("admin list status tidak valid → 422, bukan 500", async () => {
+  const admin = await adminLogin();
+  const res = await get(`/api/admin/organizations?status=BOGUS`, admin);
+  assert.equal(res.status, 422);
+  const body = await res.json();
+  assert.ok(body.errors.status);
+});
+
+test("register documentUrl non-https → 422", async () => {
+  const { cookie } = await registerAndLogin("docurl");
+  const res = await post(
+    "/api/organizations/register",
+    { name: "Org DocUrl", description: "Deskripsi cukup panjang untuk lolos validasi.", documentUrl: "javascript:alert(1)" },
+    cookie
+  );
+  assert.equal(res.status, 422);
+  const body = await res.json();
+  assert.ok(body.errors.documentUrl);
+});

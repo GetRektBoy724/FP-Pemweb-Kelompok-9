@@ -1,31 +1,42 @@
 import { Router } from "express";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
-import { ok, listMeta } from "../lib/response.js";
+import { ok, listMeta, parseListQuery } from "../lib/response.js";
+import { validate } from "../validators/schemas.js";
 
 // GET /api/admin/audit — log aktivitas, ADMIN only.
 // Filter: ?actor= &action= &entityType= &entityId= &q= &dari= &sampai=
 // Pagination: &page= &limit= ; urut terbaru dulu.
 
+const listQuerySchema = z.object({
+  actor: z.string().optional(),
+  action: z.string().optional(),
+  entityType: z.string().optional(),
+  entityId: z.string().optional(),
+  q: z.string().optional(),
+  dari: z.coerce.date().optional(),
+  sampai: z.coerce.date().optional(),
+});
+
 const router = Router();
 
 router.get("/", requireAuth, requireRole("ADMIN"), async (req, res, next) => {
   try {
-    const page = Math.max(1, parseInt(req.query.page ?? "1", 10) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit ?? "10", 10) || 10));
-    const skip = (page - 1) * limit;
+    const query = validate(listQuerySchema, req.query);
+    const { page, limit, skip } = parseListQuery(req.query);
 
     const where = {
-      ...(req.query.actor ? { actorId: req.query.actor } : {}),
-      ...(req.query.action ? { action: req.query.action } : {}),
-      ...(req.query.entityType ? { entityType: req.query.entityType } : {}),
-      ...(req.query.entityId ? { entityId: req.query.entityId } : {}),
-      ...(req.query.q ? { detail: { contains: req.query.q, mode: "insensitive" } } : {}),
-      ...(req.query.dari || req.query.sampai
+      ...(query.actor ? { actorId: query.actor } : {}),
+      ...(query.action ? { action: query.action } : {}),
+      ...(query.entityType ? { entityType: query.entityType } : {}),
+      ...(query.entityId ? { entityId: query.entityId } : {}),
+      ...(query.q ? { detail: { contains: query.q, mode: "insensitive" } } : {}),
+      ...(query.dari || query.sampai
         ? {
             createdAt: {
-              ...(req.query.dari ? { gte: new Date(req.query.dari) } : {}),
-              ...(req.query.sampai ? { lte: new Date(req.query.sampai) } : {}),
+              ...(query.dari ? { gte: query.dari } : {}),
+              ...(query.sampai ? { lte: query.sampai } : {}),
             },
           }
         : {}),

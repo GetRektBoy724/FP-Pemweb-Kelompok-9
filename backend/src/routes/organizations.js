@@ -13,7 +13,13 @@ import { validate } from "../validators/schemas.js";
 const orgRegisterSchema = z.object({
   name: z.string().trim().min(2, "Nama organisasi minimal 2 karakter"),
   description: z.string().trim().min(10, "Deskripsi minimal 10 karakter"),
-  documentUrl: z.string().trim().url("URL dokumen tidak valid").optional(),
+  // Hanya https — zod .url() menerima scheme apa pun (javascript:, data:) yang
+  // jadi vektor XSS tersimpan bila frontend merendernya sebagai link.
+  documentUrl: z.string()
+    .trim()
+    .url("URL dokumen tidak valid")
+    .refine((v) => v.startsWith("https://"), "URL dokumen harus diawali https://")
+    .optional(),
 });
 
 const router = Router();

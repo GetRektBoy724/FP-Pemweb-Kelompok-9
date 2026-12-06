@@ -14,15 +14,21 @@ const rejectSchema = z.object({
   reason: z.string().trim().min(5, "Alasan penolakan wajib diisi (minimal 5 karakter)"),
 });
 
+const listQuerySchema = z.object({
+  status: z.enum(["PENDING", "VERIFIED", "REJECTED"]).optional(),
+  q: z.string().optional(),
+});
+
 const router = Router();
 router.use(requireAuth, requireRole("ADMIN"));
 
 router.get("/", async (req, res, next) => {
   try {
+    const query = validate(listQuerySchema, req.query);
     const { page, limit, skip } = parseListQuery(req.query);
     const where = {
-      ...(req.query.status ? { verificationStatus: req.query.status } : {}),
-      ...(req.query.q ? { name: { contains: req.query.q, mode: "insensitive" } } : {}),
+      ...(query.status ? { verificationStatus: query.status } : {}),
+      ...(query.q ? { name: { contains: query.q, mode: "insensitive" } } : {}),
     };
     const [total, orgs] = await prisma.$transaction([
       prisma.organization.count({ where }),
@@ -43,33 +49,57 @@ router.get("/", async (req, res, next) => {
   }
 });
 
+// Transisi PENDING → target dengan status-guard atomik (ruling Lampiran B):
+// updateMany bersyarat menjamin hanya SATU pemanggil konkuren yang berhasil;
+// count === 0 berarti status sudah bukan PENDING (atau id tidak ada).
+async function transitionOrg({ orgId, target, actorId, action, detail }) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.organization.updateMany({
+      where: { id: orgId, verificationStatus: "PENDING" },
+      data: { verificationStatus: target },
+    });
+    if (count === 0) {
+      return { conflict: true };
+    }
+    const [org] = await tx.organization.findMany({ where: { id: orgId }, take: 1 });
+    await writeAudit(tx, {
+      actorId,
+      action,
+      entityType: AUDIT_ENTITY_TYPES.ORGANIZATION,
+      entityId: orgId,
+      detail,
+    });
+    return { conflict: false, org };
+  });
+}
+
 router.post("/:id/verify", async (req, res, next) => {
   try {
-    const org = await prisma.organization.findUnique({ where: { id: req.params.id } });
-    if (!org) {
+    const exists = await prisma.organization.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, name: true, verificationStatus: true },
+    });
+    if (!exists) {
       return res.status(404).json({ message: "Organisasi tidak ditemukan" });
     }
-    if (org.verificationStatus !== "PENDING") {
+
+    const { conflict, org } = await transitionOrg({
+      orgId: req.params.id,
+      target: "VERIFIED",
+      actorId: req.user.id,
+      action: AUDIT_ACTIONS.ORG_VERIFY,
+      detail: `Organisasi "${exists.name}" diverifikasi`,
+    });
+    if (conflict) {
+      const current = await prisma.organization.findUnique({
+        where: { id: req.params.id },
+        select: { verificationStatus: true },
+      });
       return res.status(409).json({
-        message: `Organisasi berstatus ${org.verificationStatus}, tidak dapat diverifikasi`,
+        message: `Organisasi berstatus ${current?.verificationStatus ?? "bukan PENDING"}, tidak dapat diverifikasi`,
       });
     }
-
-    const updated = await prisma.$transaction(async (tx) => {
-      const o = await tx.organization.update({
-        where: { id: org.id },
-        data: { verificationStatus: "VERIFIED" },
-      });
-      await writeAudit(tx, {
-        actorId: req.user.id,
-        action: AUDIT_ACTIONS.ORG_VERIFY,
-        entityType: AUDIT_ENTITY_TYPES.ORGANIZATION,
-        entityId: org.id,
-        detail: `Organisasi "${org.name}" diverifikasi`,
-      });
-      return o;
-    });
-    res.json(ok(updated));
+    res.json(ok(org));
   } catch (err) {
     next(err);
   }
@@ -78,31 +108,27 @@ router.post("/:id/verify", async (req, res, next) => {
 router.post("/:id/reject", async (req, res, next) => {
   try {
     const data = validate(rejectSchema, req.body);
-    const org = await prisma.organization.findUnique({ where: { id: req.params.id } });
-    if (!org) {
+    const exists = await prisma.organization.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, name: true, verificationStatus: true },
+    });
+    if (!exists) {
       return res.status(404).json({ message: "Organisasi tidak ditemukan" });
     }
-    if (org.verificationStatus !== "PENDING") {
+
+    const { conflict, org } = await transitionOrg({
+      orgId: req.params.id,
+      target: "REJECTED",
+      actorId: req.user.id,
+      action: AUDIT_ACTIONS.ORG_REJECT,
+      detail: `Organisasi "${exists.name}" ditolak: ${data.reason}`,
+    });
+    if (conflict) {
       return res.status(409).json({
-        message: `Organisasi berstatus ${org.verificationStatus}, tidak dapat ditolak`,
+        message: `Organisasi berstatus ${exists.verificationStatus}, tidak dapat ditolak`,
       });
     }
-
-    const updated = await prisma.$transaction(async (tx) => {
-      const o = await tx.organization.update({
-        where: { id: org.id },
-        data: { verificationStatus: "REJECTED" },
-      });
-      await writeAudit(tx, {
-        actorId: req.user.id,
-        action: AUDIT_ACTIONS.ORG_REJECT,
-        entityType: AUDIT_ENTITY_TYPES.ORGANIZATION,
-        entityId: org.id,
-        detail: `Organisasi "${org.name}" ditolak: ${data.reason}`,
-      });
-      return o;
-    });
-    res.json(ok(updated));
+    res.json(ok(org));
   } catch (err) {
     next(err);
   }

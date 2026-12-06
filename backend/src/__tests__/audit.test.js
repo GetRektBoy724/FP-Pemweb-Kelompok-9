@@ -65,6 +65,14 @@ test("filter tanggal masa depan → kosong", async () => {
   assert.equal(body.meta.total, 0);
 });
 
+test("filter dari tidak valid → 422, bukan 500", async () => {
+  const { cookie } = await login(`admin@ruangaksi.test`, "admin123");
+  const res = await get(`/api/admin/audit?dari=bukan-tanggal`, cookie);
+  assert.equal(res.status, 422);
+  const body = await res.json();
+  assert.ok(body.errors.dari);
+});
+
 test("pagination: limit=1 → meta.totalPages konsisten dengan total", async () => {
   const { cookie } = await login(`admin@ruangaksi.test`, "admin123");
   const res = await get(`/api/admin/audit?limit=1&page=2&unique=${stamp}`, cookie);
