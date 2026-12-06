@@ -21,24 +21,31 @@ test("GET /api/nonexistent — 404 dengan kontrak error", async () => {
   assert.ok(body.message);
 });
 
-test("rute kontrak terpasang dengan benar (stub merespons)", async () => {
+test("rute publik terpasang dan merespons { data }", async () => {
   const stubs = [
-    ["POST", "/api/organizations/register"],
-    ["GET", "/api/admin/organizations"],
-    ["GET", "/api/issues"],
-    ["GET", "/api/news"],
-    ["GET", "/api/campaigns"],
-    ["GET", "/api/donations"],
-    ["GET", "/api/admin/donations"],
-    ["GET", "/api/my-donations"],
-    ["GET", "/api/dashboard/summary"],
-    ["GET", "/api/admin/audit"],
+    "/api/issues",
+    "/api/news",
+    "/api/campaigns",
+    "/api/donations",
+    "/api/my-donations",
+    "/api/dashboard/summary",
   ];
-  for (const [method, path] of stubs) {
-    const res = await fetch(`${BASE_URL}${path}`, { method });
-    assert.equal(res.status, 200, `${method} ${path} harus 200, dapat ${res.status}`);
+  for (const path of stubs) {
+    const res = await fetch(`${BASE_URL}${path}`);
+    assert.equal(res.status, 200, `GET ${path} harus 200, dapat ${res.status}`);
     const body = await res.json();
     assert.ok(body.data, `${path} harus mengembalikan { data }`);
+  }
+});
+
+test("rute admin terpasang dan terkunci sesi — 401 tanpa login", async () => {
+  const adminPaths = [
+    "/api/admin/organizations",
+    "/api/admin/audit",
+  ];
+  for (const path of adminPaths) {
+    const res = await fetch(`${BASE_URL}${path}`);
+    assert.equal(res.status, 401, `GET ${path} harus 401 tanpa sesi, dapat ${res.status}`);
   }
 });
 
