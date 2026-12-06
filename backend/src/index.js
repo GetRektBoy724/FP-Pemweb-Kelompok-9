@@ -8,12 +8,17 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 const app = express();
 const PORT = process.env.PORT ?? 3000;
 
+if (!process.env.SESSION_SECRET) {
+  console.error("SESSION_SECRET wajib diisi — salin backend/.env.example ke backend/.env");
+  process.exit(1);
+}
+
 app.use(express.json());
 app.use(cookieParser());
 app.use(
   cookieSession({
     name: "ruangaksi-session",
-    secret: process.env.SESSION_SECRET ?? "dev-secret",
+    secret: process.env.SESSION_SECRET,
     maxAge: 24 * 60 * 60 * 1000,
     httpOnly: true,
     sameSite: "lax",
@@ -36,7 +41,8 @@ app.get("/api/health", async (_req, res) => {
 
 // ===== ROUTES =====
 // Stub per domain — implementasi oleh pemilik domain (lihat routes/README.md).
-import authRoutes from "./routes/auth.js";
+import authRoutes, { meHandler } from "./routes/auth.js";
+import { requireAuth } from "./middleware/auth.js";
 import organizationsRoutes from "./routes/organizations.js";
 import adminOrganizationsRoutes from "./routes/adminOrganizations.js";
 import { issueRouter, newsRouter } from "./routes/content.js";
@@ -48,6 +54,7 @@ import dashboardRoutes from "./routes/dashboard.js";
 import auditRoutes from "./routes/audit.js";
 
 app.use("/api/auth", authRoutes);
+app.get("/api/me", requireAuth, meHandler);
 app.use("/api/organizations", organizationsRoutes);
 app.use("/api/admin/organizations", adminOrganizationsRoutes);
 app.use("/api/issues", issueRouter);
