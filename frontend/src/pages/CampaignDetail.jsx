@@ -8,6 +8,7 @@ import {
   ensureArray,
   formatDate,
   formatRupiah,
+  safeExternalHref,
 } from "../lib/api";
 
 export default function CampaignDetail() {
@@ -253,7 +254,7 @@ export default function CampaignDetail() {
                       <td className="px-4 py-3 text-xs">
                         {rep.evidenceUrl ? (
                           <a
-                            href={rep.evidenceUrl}
+                            href={safeExternalHref(rep.evidenceUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-bold text-burgundy underline"

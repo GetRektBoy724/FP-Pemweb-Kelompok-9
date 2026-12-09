@@ -25,6 +25,8 @@ export function EmptyState({
 }
 
 export function ErrorBanner({ error, message, onRetry, className = "" }) {
+  // Respons basi (di-abort karena ada pencarian/filter baru) bukan error — jangan tampilkan.
+  if (error?.stale) return null;
   const msg = error?.message ?? message;
   if (!msg) return null;
   const status = error?.status;

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import CampaignCard from "../components/CampaignCard";
 import { EmptyState, ErrorBanner, LoadingState } from "../components/StateViews";
 import { inputClass } from "../components/FormField";
+import { useDebouncedValue } from "../lib/hooks";
 import { api, buildQuery, CATEGORY_OPTIONS, ensureArray } from "../lib/api";
 
 export default function CampaignsList() {
@@ -14,6 +15,7 @@ export default function CampaignsList() {
 
   const [status, setStatus] = useState("PUBLISHED");
   const [q, setQ] = useState("");
+  const debouncedQ = useDebouncedValue(q, 300);
   const [issueId, setIssueId] = useState("");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("newest");
@@ -30,7 +32,7 @@ export default function CampaignsList() {
     setLoading(true);
     setError(null);
     try {
-      const qs = buildQuery({ status, q, issueId, category, sort, page, limit: 9 });
+      const qs = buildQuery({ status, debouncedQ, issueId, category, sort, page, limit: 9 });
       const res = await api(`/campaigns${qs}`);
       setCampaigns(ensureArray(res.data));
       setMeta(res.meta ?? null);
@@ -39,7 +41,7 @@ export default function CampaignsList() {
     } finally {
       setLoading(false);
     }
-  }, [status, q, issueId, category, sort, page]);
+  }, [status, debouncedQ, issueId, category, sort, page]);
 
   useEffect(() => {
     fetchCampaigns();

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import StatusBadge from "../components/StatusBadge";
 import { EmptyState, ErrorBanner, LoadingState } from "../components/StateViews";
 import { inputClass } from "../components/FormField";
+import { useDebouncedValue } from "../lib/hooks";
 import { api, buildQuery, ensureArray, formatDate } from "../lib/api";
 
 export default function IssuesList() {
@@ -12,6 +13,7 @@ export default function IssuesList() {
   const [error, setError] = useState(null);
 
   const [q, setQ] = useState("");
+  const debouncedQ = useDebouncedValue(q, 300);
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
   const [sort, setSort] = useState("newest");
@@ -21,7 +23,7 @@ export default function IssuesList() {
     setLoading(true);
     setError(null);
     try {
-      const qs = buildQuery({ q, category, location, sort, page, limit: 9 });
+      const qs = buildQuery({ debouncedQ, category, location, sort, page, limit: 9 });
       const res = await api(`/issues${qs}`);
       setIssues(ensureArray(res.data));
       setMeta(res.meta ?? null);
@@ -30,7 +32,7 @@ export default function IssuesList() {
     } finally {
       setLoading(false);
     }
-  }, [q, category, location, sort, page]);
+  }, [debouncedQ, category, location, sort, page]);
 
   useEffect(() => {
     fetchIssues();

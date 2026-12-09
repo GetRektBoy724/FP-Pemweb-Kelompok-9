@@ -4,12 +4,16 @@ import { useAuth } from "../context/AuthContext";
 import FormField, { inputClass } from "../components/FormField";
 import { ErrorBanner } from "../components/StateViews";
 
-const DEMO_ACCOUNTS = [
-  { label: "Admin", email: "admin@ruangaksi.test", password: "admin123" },
-  { label: "Org 1 (VERIFIED)", email: "org1@ruangaksi.test", password: "org123" },
-  { label: "Org 3 (PENDING - uji 403)", email: "org3@ruangaksi.test", password: "org123" },
-  { label: "Donatur 1", email: "donatur1@ruangaksi.test", password: "donatur123" },
-];
+// Akun demo hanya tampil di mode dev — jangan kirim kredensial seed
+// (termasuk password admin) ke bundle produksi.
+const DEMO_ACCOUNTS = import.meta.env.DEV
+  ? [
+      { label: "Admin", email: "admin@ruangaksi.test", password: "admin123" },
+      { label: "Org 1 (VERIFIED)", email: "org1@ruangaksi.test", password: "org123" },
+      { label: "Org 3 (PENDING - uji 403)", email: "org3@ruangaksi.test", password: "org123" },
+      { label: "Donatur 1", email: "donatur1@ruangaksi.test", password: "donatur123" },
+    ]
+  : [];
 
 export default function Login() {
   const { login } = useAuth();

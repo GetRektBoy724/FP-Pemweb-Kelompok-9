@@ -122,6 +122,8 @@ export default function Dashboard() {
         <div className="relative min-h-[240px] bg-black/30">
           <img
             src="/images/dashboard.jpeg"
+            width={922}
+            height={1152}
             alt="RuangAksi Daily News — Buletin Transparansi Dashboard"
             className="h-full w-full object-cover"
           />

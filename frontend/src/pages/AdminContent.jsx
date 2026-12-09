@@ -387,7 +387,7 @@ export default function AdminContent() {
               setStatus(e.target.value);
               setPage(1);
             }}
-            className="rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm text-ink"
+            className="max-w-full rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm text-ink"
           >
             <option value="">Semua Status</option>
             {CONTENT_STATUS_OPTIONS.map((opt) => (

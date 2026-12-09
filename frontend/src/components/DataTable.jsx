@@ -1,5 +1,9 @@
+import { useState, useEffect } from "react";
 import { LoadingState, EmptyState, ErrorBanner } from "./StateViews";
 import { inputClass } from "./FormField";
+
+// Debounce pencarian 300ms: satu request per jeda ketik, bukan satu per huruf.
+const SEARCH_DEBOUNCE_MS = 300;
 
 export default function DataTable({
   // Toolbar props
@@ -29,6 +33,21 @@ export default function DataTable({
   const totalPages = meta?.totalPages ?? 1;
   const total = meta?.total ?? rows.length;
 
+  const [searchTerm, setSearchTerm] = useState(searchValue ?? "");
+
+  // Sinkron bila nilai dikontrol dari luar (mis. tombol Reset).
+  useEffect(() => {
+    setSearchTerm(searchValue ?? "");
+  }, [searchValue]);
+
+  // Emit nilai ketik hanya setelah jeda 300ms.
+  useEffect(() => {
+    if (searchTerm === (searchValue ?? "")) return;
+    const timer = setTimeout(() => onSearchChange?.(searchTerm), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm]);
+
   return (
     <div className="space-y-4">
       {(onSearchChange || filters || sortOptions.length > 0) && (
@@ -38,8 +57,8 @@ export default function DataTable({
               <div className="min-w-[220px] flex-1">
                 <input
                   type="text"
-                  value={searchValue ?? ""}
-                  onChange={(e) => onSearchChange(e.target.value)}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={searchPlaceholder}
                   className={inputClass(false)}
                 />
@@ -54,7 +73,7 @@ export default function DataTable({
                 value={sortValue ?? sortOptions[0]?.value ?? ""}
                 onChange={(e) => onSortChange(e.target.value)}
                 aria-label="Urutkan"
-                className="rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm font-medium text-ink focus:border-burgundy focus:outline-none"
+                className="max-w-full rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm font-medium text-ink focus:border-burgundy focus:outline-none"
               >
                 {sortOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>

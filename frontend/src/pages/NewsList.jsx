@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import NewsCard from "../components/NewsCard";
 import { EmptyState, ErrorBanner, LoadingState } from "../components/StateViews";
 import { inputClass } from "../components/FormField";
+import { useDebouncedValue } from "../lib/hooks";
 import { api, buildQuery, ensureArray } from "../lib/api";
 
 export default function NewsList() {
@@ -14,6 +15,7 @@ export default function NewsList() {
   const [error, setError] = useState(null);
 
   const [q, setQ] = useState("");
+  const debouncedQ = useDebouncedValue(q, 300);
   const [issueId, setIssueId] = useState(searchParams.get("issueId") ?? "");
   const [source, setSource] = useState("");
   const [dari, setDari] = useState("");
@@ -32,7 +34,7 @@ export default function NewsList() {
     setLoading(true);
     setError(null);
     try {
-      const qs = buildQuery({ q, issueId, source, dari, sampai, sort, page, limit: 8 });
+      const qs = buildQuery({ debouncedQ, issueId, source, dari, sampai, sort, page, limit: 8 });
       const res = await api(`/news${qs}`);
       setNews(ensureArray(res.data));
       setMeta(res.meta ?? null);
@@ -41,7 +43,7 @@ export default function NewsList() {
     } finally {
       setLoading(false);
     }
-  }, [q, issueId, source, dari, sampai, sort, page]);
+  }, [debouncedQ, issueId, source, dari, sampai, sort, page]);
 
   useEffect(() => {
     fetchNews();

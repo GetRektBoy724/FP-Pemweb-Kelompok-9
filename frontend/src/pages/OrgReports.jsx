@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import FormField, { inputClass } from "../components/FormField";
 import StatusBadge from "../components/StatusBadge";
 import { EmptyState, ErrorBanner, LoadingState, SuccessBanner } from "../components/StateViews";
-import { api, ensureArray, formatDate, formatRupiah, toDateInputValue } from "../lib/api";
+import { api, ensureArray, formatDate, formatRupiah, safeExternalHref, toDateInputValue } from "../lib/api";
 
 export default function OrgReports() {
   const { id: routeCampaignId } = useParams();
@@ -233,7 +233,7 @@ export default function OrgReports() {
                       </p>
                       {rep.evidenceUrl ? (
                         <a
-                          href={rep.evidenceUrl}
+                          href={safeExternalHref(rep.evidenceUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="mt-2 inline-block text-xs font-bold text-burgundy underline"

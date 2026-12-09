@@ -140,7 +140,7 @@ export default function AdminCampaigns() {
                 type="button"
                 disabled={busy}
                 onClick={() => runAction(r, "review")}
-                className="rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                className="rounded-lg bg-amber-700 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-amber-800 disabled:opacity-50"
               >
                 Mulai Review
               </button>
@@ -225,7 +225,7 @@ export default function AdminCampaigns() {
               setPage(1);
             }}
             aria-label="Filter status moderasi"
-            className="rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm text-ink"
+            className="max-w-full rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm text-ink"
           >
             <option value="SUBMITTED,UNDER_REVIEW">Antrean Review (SUBMITTED & UNDER_REVIEW)</option>
             <option value="DRAFT,SUBMITTED,UNDER_REVIEW,PUBLISHED,REJECTED,WITHDRAWN,CLOSED">

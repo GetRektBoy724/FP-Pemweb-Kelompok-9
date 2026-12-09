@@ -1,22 +1,72 @@
 // Helper Fetch API — sesi cookie dikirim otomatis (credentials),
 // error API dilempar terstruktur: { status, message, errors }.
+
+// Handler 401 global: didaftarkan oleh AuthContext agar sesi kedaluwarsa
+// otomatis mengosongkan user + arahkan ke /login (bukan banner error per halaman).
+const PUBLIC_PATHS = ["/auth/", "/me"];
+let unauthorizedHandler = null;
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = typeof fn === "function" ? fn : null;
+}
+
+// GET berjalan-lari (race): hanya request GET TERAKHIR per path yang dipakai —
+// request sebelumnya di-abort supaya respons basi tidak menimpa data baru.
+const inflightGets = new Map();
+
 export async function api(path, { method = "GET", body, headers } = {}) {
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
-  const res = await fetch(`/api${path}`, {
-    method,
-    credentials: "include",
-    headers: body && !isFormData ? { "Content-Type": "application/json", ...headers } : headers,
-    body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
-  });
 
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(json.message ?? `Terjadi kesalahan (${res.status})`);
-    err.status = res.status;
-    err.errors = json.errors ?? null;
-    throw err;
+  let signal;
+  let controller;
+  if (method === "GET") {
+    const base = path.split("?")[0];
+    inflightGets.get(base)?.abort();
+    controller = new AbortController();
+    inflightGets.set(base, controller);
+    signal = controller.signal;
   }
-  return json;
+
+  try {
+    const res = await fetch(`/api${path}`, {
+      method,
+      credentials: "include",
+      headers: body && !isFormData ? { "Content-Type": "application/json", ...headers } : headers,
+      body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
+      ...(signal ? { signal } : {}),
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 401 && !PUBLIC_PATHS.some((p) => path.startsWith(p))) {
+        unauthorizedHandler?.();
+      }
+      const err = new Error(json.message ?? `Terjadi kesalahan (${res.status})`);
+      err.status = res.status;
+      err.errors = json.errors ?? null;
+      throw err;
+    }
+    return json;
+  } catch (thrown) {
+    // Di-abort oleh request GET yang lebih baru → respons ini basi: tandai agar
+    // ErrorBanner mengabaikannya (bukan error yang perlu diperlihatkan).
+    if (signal?.aborted) {
+      const stale = new Error("Permintaan dibatalkan karena ada pencarian/filter baru");
+      stale.stale = true;
+      stale.status = 0;
+      throw stale;
+    }
+    throw thrown;
+  } finally {
+    if (controller && inflightGets.get(path.split("?")[0]) === controller) {
+      inflightGets.delete(path.split("?")[0]);
+    }
+  }
+}
+
+// Hanya http(s) yang boleh jadi href eksternal — mencegah javascript:/data:
+// dari data user/API dirender sebagai link (vektor XSS tersimpan).
+export function safeExternalHref(url) {
+  return typeof url === "string" && /^https?:\/\//i.test(url.trim()) ? url.trim() : "#";
 }
 
 export function buildQuery(params = {}) {
@@ -68,7 +118,12 @@ export function toDateInputValue(value) {
   if (!value) return "";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toISOString().slice(0, 10);
+  // Pakai komponen tanggal LOKAL — toISOString() menggeser tanggal
+  // satu hari ke belakang untuk waktu sebelum offset zona waktu pengguna.
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
 }
 
 // Helper aman jika endpoint stub (Anggota C yang belum di-merge) mengembalikan object { message: "TODO..." }

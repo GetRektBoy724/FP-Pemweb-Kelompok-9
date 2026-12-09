@@ -11,6 +11,7 @@ import {
   ensureArray,
   formatDateTime,
   formatRupiah,
+  safeExternalHref,
 } from "../lib/api";
 
 export default function AdminDonations() {
@@ -125,7 +126,7 @@ export default function AdminDonations() {
       render: (r) =>
         r.proofUrl ? (
           <a
-            href={r.proofUrl}
+            href={safeExternalHref(r.proofUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs font-bold text-burgundy underline"
@@ -207,7 +208,7 @@ export default function AdminDonations() {
               setPage(1);
             }}
             aria-label="Filter status donasi"
-            className="rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm text-ink"
+            className="max-w-full rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm text-ink"
           >
             <option value="">Semua Status</option>
             {DONATION_STATUS_OPTIONS.map((opt) => (

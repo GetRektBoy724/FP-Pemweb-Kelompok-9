@@ -147,6 +147,8 @@ export default function Home() {
         <div className="relative mx-auto mt-10 max-w-5xl overflow-hidden rounded-3xl border border-paper-border bg-burgundy-dark shadow-2xl">
           <img
             src="/images/dashboard.jpeg"
+              width={922}
+              height={1152}
             alt="RuangAksi Daily News — Dashboard informasi isu sosial, kampanye donasi, dan transparansi"
             className="h-[260px] w-full object-cover object-center sm:h-[380px] lg:h-[430px]"
           />
@@ -434,6 +436,8 @@ export default function Home() {
               <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-black/25 p-3">
                 <img
                   src="/images/dashboard.jpeg"
+              width={922}
+              height={1152}
                   alt="Buletin Dashboard Transparansi RuangAksi"
                   className="h-14 w-20 rounded-lg object-cover"
                 />

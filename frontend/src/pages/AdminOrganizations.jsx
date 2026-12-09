@@ -4,7 +4,7 @@ import StatusBadge from "../components/StatusBadge";
 import Modal from "../components/Modal";
 import FormField, { inputClass } from "../components/FormField";
 import { ErrorBanner, SuccessBanner } from "../components/StateViews";
-import { api, buildQuery, ensureArray, formatDate, ORG_STATUS_OPTIONS } from "../lib/api";
+import { api, buildQuery, ensureArray, formatDate, ORG_STATUS_OPTIONS, safeExternalHref } from "../lib/api";
 
 export default function AdminOrganizations() {
   const [rows, setRows] = useState([]);
@@ -88,7 +88,7 @@ export default function AdminOrganizations() {
           <p className="mt-0.5 text-xs text-ink-muted line-clamp-2">{r.description}</p>
           {r.documentUrl ? (
             <a
-              href={r.documentUrl}
+              href={safeExternalHref(r.documentUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-1 inline-block text-xs font-bold text-burgundy underline"
@@ -181,7 +181,7 @@ export default function AdminOrganizations() {
               setPage(1);
             }}
             aria-label="Filter status organisasi"
-            className="rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm text-ink"
+            className="max-w-full rounded-xl border border-paper-border bg-white px-3 py-2.5 text-sm text-ink"
           >
             <option value="">Semua Status</option>
             {ORG_STATUS_OPTIONS.map((opt) => (

@@ -11,4 +11,16 @@
   body {
     @apply bg-paper text-ink min-h-screen;
   }
+
+  /* Indikator fokus keyboard yang konsisten — outline burgundy + halo paper
+     terlihat di latar terang maupun gelap (aksesibilitas keyboard). */
+  a:focus-visible,
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid #52161e;
+    outline-offset: 2px;
+    border-radius: 4px;
+    box-shadow: 0 0 0 4px rgba(250, 246, 240, 0.9);
+  }
 }

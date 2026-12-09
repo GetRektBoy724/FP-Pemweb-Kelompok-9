@@ -1,11 +1,13 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { api } from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import { api, setUnauthorizedHandler } from "../lib/api";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   const refreshUser = useCallback(async () => {
     try {
@@ -23,6 +25,16 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refreshUser();
   }, [refreshUser]);
+
+  useEffect(() => {
+    // Sesi kedaluwarsa di tengah penggunaan (401 dari endpoint privat):
+    // kosongkan user + kembali ke /login, bukan banner 401 per halaman.
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      navigate("/login", { replace: true });
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [navigate]);
 
   const login = async (credentials) => {
     const res = await api("/auth/login", { method: "POST", body: credentials });

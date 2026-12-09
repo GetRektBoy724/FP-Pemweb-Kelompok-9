@@ -87,6 +87,8 @@ export default function AdminDashboard() {
         <div className="relative min-h-[160px]">
           <img
             src="/images/dashboard.jpeg"
+            width={922}
+            height={1152}
             alt="RuangAksi Daily News Dashboard"
             className="h-full w-full object-cover"
           />
