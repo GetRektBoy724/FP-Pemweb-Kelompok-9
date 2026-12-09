@@ -73,6 +73,12 @@ async function main() {
       summary: "Banjir rob merendam permukiman pesisir dan mengganggu mata pencaharian nelayan." },
     { title: "Akses Pendidikan Terbatas", slug: "akses-pendidikan", category: "Pendidikan", location: "Daerah 3T",
       summary: "Keterbatasan guru dan fasilitas mempersulit anak daerah tertinggal menuntut ilmu." },
+    { title: "Akses Layanan Kesehatan Dasar", slug: "akses-kesehatan", category: "Kesehatan", location: "Pedalaman Papua & NTT",
+      summary: "Puskesmas jauh, tenaga medis terbatas, dan stok obat dasar yang tidak merata membebani warga di wilayah terpencil." },
+    { title: "Konflik Agraria Lahan Warga", slug: "konflik-agraria", category: "Hukum & HAM", location: "Sumatera & Sulawesi",
+      summary: "Sengketa lahan antara warga, perusahaan, dan pemerintah daerah yang berlarut dan berdampak pada mata pencaharian petani." },
+    { title: "Partisipasi Publik dalam Kebijakan", slug: "partisipasi-publik", category: "Partisipasi Publik", location: "Nasional",
+      summary: "Ruang konsultasi publik dan literasi kebijakan agar warga dapat menyampaikan aspirasi secara damai dan terinformasi." },
   ];
   const issues = [];
   for (const it of issuesData) {
@@ -92,6 +98,11 @@ async function main() {
     { title: "[DEMO] Nelayan kesulitan melaut", sourceName: "Media Demo", daysAgo: 4, issueSlugs: ["banjir-rob-pesisir"] },
     { title: "[DEMO] Sekolah terpencil kekurangan guru", sourceName: "Media Demo", daysAgo: 5, issueSlugs: ["akses-pendidikan"] },
     { title: "[DEMO] Donasi buku untuk pelosok meningkat", sourceName: "Media Demo", daysAgo: 1, issueSlugs: ["akses-pendidikan", "karhutla-2026"] },
+    { title: "[DEMO] Puskesmas keliling jangkau desa terpencil", sourceName: "Warta Demo", daysAgo: 2, issueSlugs: ["akses-kesehatan"] },
+    { title: "[DEMO] Stok obat dasar menipis di pulau terluar", sourceName: "Warta Demo", daysAgo: 6, issueSlugs: ["akses-kesehatan"] },
+    { title: "[DEMO] Warga dan perusahaan sepakat mediasi lahan", sourceName: "Kabar Demo Nusantara", daysAgo: 3, issueSlugs: ["konflik-agraria"] },
+    { title: "[DEMO] Forum konsultasi publik dibuka untuk umum", sourceName: "Kabar Demo Nusantara", daysAgo: 1, issueSlugs: ["partisipasi-publik"] },
+    { title: "[DEMO] Draf berita belum terbit (contoh status DRAFT)", sourceName: "Warta Demo", daysAgo: 0, status: "DRAFT", issueSlugs: ["partisipasi-publik"] },
   ];
   for (const n of newsData) {
     const existing = await prisma.news.findFirst({ where: { title: n.title } });
@@ -103,7 +114,7 @@ async function main() {
         sourceName: n.sourceName,
         sourceUrl: `https://contoh-sumber.demo/${n.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
         publishedAt: new Date(Date.now() - n.daysAgo * 86400000),
-        status: "PUBLISHED",
+        status: n.status ?? "PUBLISHED",
       },
     });
     for (const slug of n.issueSlugs) {
@@ -128,6 +139,13 @@ async function main() {
       start: D(-2 * 86400000), end: D(30 * 86400000), status: "DRAFT", desc: "Pengadaan pompa air untuk genangan rob." },
     { org: 1, issue: 0, title: "Masker dan Filter Udara Anak", category: "COMMUNITY", target: 15000000,
       start: D(-20 * 86400000), end: D(-2 * 86400000), status: "CLOSED", desc: "Kampanye tertutup; laporan penyaluran tersedia." },
+    { org: 1, issue: 3, title: "Puskesmas Keliling untuk Desa Terpencil", category: "COMMUNITY", target: 60000000,
+      start: D(-4 * 86400000), end: D(45 * 86400000), status: "PUBLISHED", desc: "Operasional puskesmas keliling dan obat dasar untuk desa terpencil." },
+    { org: 0, issue: 4, title: "Pendampingan Hukum Petani Sengketa Lahan", category: "CIVIC", target: 35000000,
+      start: D(-5 * 86400000), end: D(40 * 86400000), status: "REJECTED", reason: "Rincian penggunaan dana belum dijelaskan; lengkapi anggaran dan penanggung jawab kegiatan.",
+      desc: "Pendampingan hukum non-litigasi bagi petani." },
+    { org: 1, issue: 5, title: "Forum Warga: Literasi Kebijakan Daerah", category: "CIVIC", target: 20000000,
+      start: D(-1 * 86400000), end: D(50 * 86400000), status: "WITHDRAWN", desc: "Forum diskusi damai dan literasi kebijakan untuk warga." },
   ];
   const campaigns = [];
   for (const c of campaignData) {
@@ -144,6 +162,7 @@ async function main() {
         startAt: c.start,
         endAt: c.end,
         status: c.status,
+        rejectionReason: c.reason ?? null,
       },
     }));
   }
@@ -193,6 +212,33 @@ async function main() {
         reportDate: new Date(now - 86400000 * 3),
       },
     });
+  }
+
+  // ---------- AUDIT LOG: siklus hidup kampanye (konsisten dengan status seed) ----------
+  const LIFECYCLE = {
+    SUBMITTED: ["CAMPAIGN_SUBMIT"],
+    UNDER_REVIEW: ["CAMPAIGN_SUBMIT", "CAMPAIGN_REVIEW"],
+    PUBLISHED: ["CAMPAIGN_SUBMIT", "CAMPAIGN_REVIEW", "CAMPAIGN_PUBLISH"],
+    REJECTED: ["CAMPAIGN_SUBMIT", "CAMPAIGN_REVIEW", "CAMPAIGN_REJECT"],
+    WITHDRAWN: ["CAMPAIGN_SUBMIT", "CAMPAIGN_WITHDRAW"],
+    CLOSED: ["CAMPAIGN_SUBMIT", "CAMPAIGN_REVIEW", "CAMPAIGN_PUBLISH", "CAMPAIGN_CLOSE"],
+  };
+  const OWNER_ACTIONS = ["CAMPAIGN_SUBMIT", "CAMPAIGN_WITHDRAW"];
+  for (let i = 0; i < campaignData.length; i++) {
+    const c = campaigns[i];
+    for (const action of LIFECYCLE[c.status] ?? []) {
+      const exists = await prisma.auditLog.findFirst({ where: { entityId: c.id, action } });
+      if (exists) continue;
+      await prisma.auditLog.create({
+        data: {
+          actorId: OWNER_ACTIONS.includes(action) ? orgUsers[campaignData[i].org].user.id : admin.id,
+          action,
+          entityType: "CAMPAIGN",
+          entityId: c.id,
+          detail: `[seed] ${action} — kampanye "${c.title}"`,
+        },
+      });
+    }
   }
 
   // ---------- AUDIT LOG ----------
