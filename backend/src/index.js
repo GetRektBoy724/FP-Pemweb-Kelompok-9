@@ -26,7 +26,24 @@ app.use(
 );
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR ?? "uploads";
-app.use("/uploads", express.static(path.resolve(UPLOAD_DIR)));
+// File unggahan: nosniff mencegah browser menebak tipe; PDF dipaksa
+// di-download (attachment) supaya JS tertanam di PDF tidak jalan same-origin.
+app.use(
+  "/uploads",
+  express.static(path.resolve(UPLOAD_DIR), {
+    setHeaders: (res, filePath) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      if (filePath.endsWith(".pdf")) {
+        res.setHeader("Content-Disposition", "attachment");
+      }
+    },
+  })
+);
+// Nosniff global untuk semua respons API.
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+});
 
 // Cek kesehatan server + database
 import { prisma } from "./lib/prisma.js";
@@ -47,6 +64,7 @@ import organizationsRoutes from "./routes/organizations.js";
 import adminOrganizationsRoutes from "./routes/adminOrganizations.js";
 import { issueRouter, newsRouter } from "./routes/content.js";
 import campaignsRoutes from "./routes/campaigns.js";
+import reportsRoutes from "./routes/reports.js";
 import donationsRoutes from "./routes/donations.js";
 import adminDonationsRoutes from "./routes/adminDonations.js";
 import myDonationsRoutes from "./routes/myDonations.js";
@@ -59,6 +77,8 @@ app.use("/api/organizations", organizationsRoutes);
 app.use("/api/admin/organizations", adminOrganizationsRoutes);
 app.use("/api/issues", issueRouter);
 app.use("/api/news", newsRouter);
+// Laporan penyaluran (Anggota C) dipasang sebelum router campaigns (B)
+app.use("/api/campaigns/:id/reports", reportsRoutes);
 app.use("/api/campaigns", campaignsRoutes);
 app.use("/api/donations", donationsRoutes);
 app.use("/api/admin/donations", adminDonationsRoutes);

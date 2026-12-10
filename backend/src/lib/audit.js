@@ -10,12 +10,14 @@ export const AUDIT_ACTIONS = {
   CAMPAIGN_WITHDRAW: "CAMPAIGN_WITHDRAW",
   DONATION_VERIFY: "DONATION_VERIFY",
   DONATION_REJECT: "DONATION_REJECT",
+  REPORT_CREATE: "REPORT_CREATE",
 };
 
 export const AUDIT_ENTITY_TYPES = {
   ORGANIZATION: "ORGANIZATION",
   CAMPAIGN: "CAMPAIGN",
   DONATION: "DONATION",
+  REPORT: "REPORT",
 };
 
 export async function writeAudit(tx, { actorId, action, entityType, entityId, detail }) {

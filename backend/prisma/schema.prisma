@@ -165,6 +165,7 @@ model Donation {
   proofUrl      String?
   status        DonationStatus     @default(PENDING)
   verifiedAt    DateTime?
+  rejectionReason String?
   donor         User               @relation(fields: [donorId], references: [id])
   campaign      Campaign           @relation(fields: [campaignId], references: [id])
   allocations   DonationAllocation[]
