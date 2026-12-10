@@ -47,6 +47,7 @@ import organizationsRoutes from "./routes/organizations.js";
 import adminOrganizationsRoutes from "./routes/adminOrganizations.js";
 import { issueRouter, newsRouter } from "./routes/content.js";
 import campaignsRoutes from "./routes/campaigns.js";
+import reportsRoutes from "./routes/reports.js";
 import donationsRoutes from "./routes/donations.js";
 import adminDonationsRoutes from "./routes/adminDonations.js";
 import myDonationsRoutes from "./routes/myDonations.js";
@@ -59,6 +60,8 @@ app.use("/api/organizations", organizationsRoutes);
 app.use("/api/admin/organizations", adminOrganizationsRoutes);
 app.use("/api/issues", issueRouter);
 app.use("/api/news", newsRouter);
+// Laporan penyaluran (Anggota C) dipasang sebelum router campaigns (B)
+app.use("/api/campaigns/:id/reports", reportsRoutes);
 app.use("/api/campaigns", campaignsRoutes);
 app.use("/api/donations", donationsRoutes);
 app.use("/api/admin/donations", adminDonationsRoutes);
