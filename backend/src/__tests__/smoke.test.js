@@ -27,8 +27,8 @@ test("rute publik terpasang dan merespons { data }", async () => {
     "/api/news",
     "/api/campaigns",
     "/api/donations",
-    "/api/my-donations",
     "/api/dashboard/summary",
+    "/api/dashboard/trending",
   ];
   for (const path of stubs) {
     const res = await fetch(`${BASE_URL}${path}`);
@@ -42,6 +42,8 @@ test("rute admin terpasang dan terkunci sesi — 401 tanpa login", async () => {
   const adminPaths = [
     "/api/admin/organizations",
     "/api/admin/audit",
+    "/api/admin/donations",
+    "/api/my-donations",
   ];
   for (const path of adminPaths) {
     const res = await fetch(`${BASE_URL}${path}`);
