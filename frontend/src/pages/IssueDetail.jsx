@@ -37,7 +37,8 @@ export default function IssueDetail() {
     );
   }
 
-  if (error || !issue) {
+  // error.stale = request lama yang di-abort (race GET) — bukan error nyata.
+  if ((error && !error.stale) || (!issue && !loading)) {
     return (
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-12 sm:px-8">
         <ErrorBanner error={error ?? { message: "Isu tidak ditemukan", status: 404 }} onRetry={fetchIssue} />

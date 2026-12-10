@@ -58,7 +58,9 @@ export default function CampaignDetail() {
     );
   }
 
-  if (error || !campaign) {
+  // error.stale = request lama yang di-abort (race GET) — bukan error nyata;
+  // hanya ErrorBanner yang mengabaikannya, gerbang ini juga harus.
+  if ((error && !error.stale) || (!campaign && !loading)) {
     return (
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-12 sm:px-8">
         <ErrorBanner

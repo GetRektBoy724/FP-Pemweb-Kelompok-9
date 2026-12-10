@@ -9,8 +9,11 @@ export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = typeof fn === "function" ? fn : null;
 }
 
-// GET berjalan-lari (race): hanya request GET TERAKHIR per path yang dipakai —
-// request sebelumnya di-abort supaya respons basi tidak menimpa data baru.
+// GET berjalan-lari (race): hanya request GET TERAKHIR per PATH PENUH
+// (base + query) yang dipakai — request sebelumnya di-abort supaya respons
+// basi tidak menimpa data baru. Kunci = path penuh, bukan base, supaya dua
+// GET bersamaan ke endpoint yang sama dengan query BERBEDA tidak saling abort
+// (mis. Dashboard memuat /campaigns?limit=100 dan /campaigns?status=CLOSED).
 const inflightGets = new Map();
 
 export async function api(path, { method = "GET", body, headers } = {}) {
@@ -19,10 +22,9 @@ export async function api(path, { method = "GET", body, headers } = {}) {
   let signal;
   let controller;
   if (method === "GET") {
-    const base = path.split("?")[0];
-    inflightGets.get(base)?.abort();
+    inflightGets.get(path)?.abort();
     controller = new AbortController();
-    inflightGets.set(base, controller);
+    inflightGets.set(path, controller);
     signal = controller.signal;
   }
 
@@ -57,8 +59,8 @@ export async function api(path, { method = "GET", body, headers } = {}) {
     }
     throw thrown;
   } finally {
-    if (controller && inflightGets.get(path.split("?")[0]) === controller) {
-      inflightGets.delete(path.split("?")[0]);
+    if (controller && inflightGets.get(path) === controller) {
+      inflightGets.delete(path);
     }
   }
 }
@@ -126,7 +128,8 @@ export function toDateInputValue(value) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-// Helper aman jika endpoint stub (Anggota C yang belum di-merge) mengembalikan object { message: "TODO..." }
+// Helper defensif: endpoint lama/stub pernah membalas object { message: "TODO..." }
+// alih-alih array — list tetap aman dirender sebagai array kosong.
 export function ensureArray(data) {
   return Array.isArray(data) ? data : [];
 }
