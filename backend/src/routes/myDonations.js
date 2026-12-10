@@ -14,11 +14,12 @@ const listQuerySchema = z.object({
   sort: z.enum(["newest", "oldest", "amount_desc", "amount_asc"]).optional(),
 });
 
+// Tie-breaker id supaya pagination stabil saat nilai kunci sama (konvensi B).
 const SORTS = {
-  newest: { createdAt: "desc" },
-  oldest: { createdAt: "asc" },
-  amount_desc: { amount: "desc" },
-  amount_asc: { amount: "asc" },
+  newest: [{ createdAt: "desc" }, { id: "asc" }],
+  oldest: [{ createdAt: "asc" }, { id: "asc" }],
+  amount_desc: [{ amount: "desc" }, { id: "asc" }],
+  amount_asc: [{ amount: "asc" }, { id: "asc" }],
 };
 
 const router = Router();

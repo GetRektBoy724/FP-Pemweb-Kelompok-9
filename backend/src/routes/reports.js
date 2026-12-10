@@ -6,11 +6,13 @@ import { ok } from "../lib/response.js";
 import { writeAudit, AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from "../lib/audit.js";
 import { uploadSingle, fileUrl, removeUploaded } from "../lib/upload.js";
 import { validate } from "../validators/schemas.js";
+import { httpError } from "../lib/httpError.js";
 
 // Di-mount di /api/campaigns/:id/reports (SEBELUM router campaigns milik B,
 // lihat src/index.js), jadi file campaigns.js milik B tidak perlu disentuh.
 // GET  / : publik: laporan penyaluran + ringkasan dana (terkumpul, tersalurkan, sisa)
-// POST / : ORGANIZATION pemilik kampanye: tambah laporan (multipart, file opsional "evidence")
+// POST / : ORGANIZATION pemilik kampanye: tambah laporan (multipart, file opsional "evidence",
+//          ATAU JSON evidenceUrl string https:///uploads/ — dua mode frontend)
 
 const createSchema = z.object({
   amount: z.coerce.number().positive("Nominal penyaluran harus lebih dari 0"),
@@ -19,15 +21,17 @@ const createSchema = z.object({
   reportDate: z.coerce
     .date({ message: "Tanggal laporan tidak valid" })
     .refine((d) => d <= new Date(), "Tanggal laporan tidak boleh di masa depan"),
+  // Mode simulasi JSON: bukti berupa URL — https:// atau path /uploads/.
+  evidenceUrl: z
+    .string()
+    .trim()
+    .refine((v) => /^https:\/\//i.test(v) || /^\/uploads\//.test(v), {
+      message: "Bukti harus URL https:// atau path /uploads/ hasil unggahan",
+    })
+    .optional(),
 });
 
 const PUBLIC_STATUSES = ["PUBLISHED", "CLOSED"];
-
-function httpError(status, message) {
-  const err = new Error(message);
-  err.status = status;
-  return err;
-}
 
 async function fundSummary(db, campaignId) {
   // Berurutan (bukan Promise.all) karena juga dipanggil di dalam transaksi.
@@ -107,7 +111,7 @@ router.post("/", requireAuth, requireRole("ORGANIZATION"), uploadSingle("evidenc
           amount: data.amount,
           purpose: data.purpose,
           recipientOrPartner: data.recipientOrPartner,
-          evidenceUrl: req.file ? fileUrl(req.file) : null,
+          evidenceUrl: req.file ? fileUrl(req.file) : data.evidenceUrl ?? null,
           reportDate: data.reportDate,
         },
       });

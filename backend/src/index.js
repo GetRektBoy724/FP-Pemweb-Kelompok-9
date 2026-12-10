@@ -26,7 +26,24 @@ app.use(
 );
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR ?? "uploads";
-app.use("/uploads", express.static(path.resolve(UPLOAD_DIR)));
+// File unggahan: nosniff mencegah browser menebak tipe; PDF dipaksa
+// di-download (attachment) supaya JS tertanam di PDF tidak jalan same-origin.
+app.use(
+  "/uploads",
+  express.static(path.resolve(UPLOAD_DIR), {
+    setHeaders: (res, filePath) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      if (filePath.endsWith(".pdf")) {
+        res.setHeader("Content-Disposition", "attachment");
+      }
+    },
+  })
+);
+// Nosniff global untuk semua respons API.
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+});
 
 // Cek kesehatan server + database
 import { prisma } from "./lib/prisma.js";

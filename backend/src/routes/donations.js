@@ -7,6 +7,7 @@ import { ok, listMeta, parseListQuery } from "../lib/response.js";
 import { writeAudit, AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from "../lib/audit.js";
 import { uploadSingle, fileUrl, removeUploaded } from "../lib/upload.js";
 import { validate } from "../validators/schemas.js";
+import { httpError } from "../lib/httpError.js";
 
 // Di-mount di /api/donations
 // GET    /                : daftar donasi VERIFIED (publik), ?campaignId=
@@ -32,11 +33,21 @@ const createSchema = z.object({
     .min(10000, "Donasi minimal Rp10.000")
     .max(1000000000, "Donasi maksimal Rp1.000.000.000"),
   allocations: z.array(allocationSchema).max(5, "Maksimal 5 alokasi").optional(),
+  referenceCode: z.string().trim().min(6, "Kode referensi minimal 6 karakter").max(40, "Kode referensi maksimal 40 karakter").optional(),
 });
 
 const rejectSchema = z.object({
   reason: z.string().trim().min(5, "Alasan penolakan wajib diisi (minimal 5 karakter)"),
 });
+
+// Bukti transfer dari frontend (mode simulasi): URL string — https:// atau
+// path /uploads/ hasil unggahan. Multipart file tetap didukung di sampingnya.
+const proofUrlSchema = z
+  .string()
+  .trim()
+  .refine((v) => /^https:\/\//i.test(v) || /^\/uploads\//.test(v), {
+    message: "Bukti harus URL https:// atau path /uploads/ hasil unggahan",
+  });
 
 const publicListSchema = z.object({
   campaignId: z.string().optional(),
@@ -50,13 +61,6 @@ function rupiah(value) {
 // jadi kalau (sangat jarang) bentrok, Prisma lempar P2002 → 409.
 function makeReferenceCode() {
   return "RA-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
-}
-
-function httpError(status, message, errors) {
-  const err = new Error(message);
-  err.status = status;
-  if (errors) err.errors = errors;
-  return err;
 }
 
 const router = Router();
@@ -119,13 +123,15 @@ router.post("/", requireAuth, requireRole("DONOR"), async (req, res, next) => {
     // Induk-detail dalam SATU transaksi: donasi + semua alokasinya ditulis dulu,
     // baru total alokasi dicek. Kalau melebihi nominal, error dilempar dan
     // Prisma me-rollback semuanya (termasuk donasi induknya).
+    // Donatur boleh membawa kode referensi sendiri (B.1: P2002 → 409 bila
+    // bentrok); tanpa itu server membuat kode acak.
     const donation = await prisma.$transaction(async (tx) => {
       const created = await tx.donation.create({
         data: {
           donorId: req.user.id,
           campaignId: campaign.id,
           amount: data.amount,
-          referenceCode: makeReferenceCode(),
+          referenceCode: data.referenceCode ?? makeReferenceCode(),
           status: "PENDING",
         },
       });
@@ -181,13 +187,36 @@ router.get("/:id", requireAuth, async (req, res, next) => {
 });
 
 // ===== Upload bukti transfer =====
+// Dua mode, sesuai dua versi frontend (Lampiran C meratifikasi keduanya):
+//   multipart  : file JPG/PNG/PDF ≤2MB → disimpan di /uploads (multer)
+//   JSON       : { proofUrl } berupa URL https:// atau path /uploads/
 router.post("/:id/proof", requireAuth, requireRole("DONOR"), uploadSingle("proof"), async (req, res, next) => {
   try {
+    // JSON mode: bukti simulasi dari form DonateForm/MyDonations.
     if (!req.file) {
-      return res.status(422).json({
-        message: "Validasi gagal",
-        errors: { proof: "File bukti transfer wajib diunggah" },
+      const jsonUrl = typeof req.body?.proofUrl === "string" ? req.body.proofUrl : undefined;
+      if (!jsonUrl) {
+        return res.status(422).json({
+          message: "Validasi gagal",
+          errors: { proof: "Sertakan file bukti atau field proofUrl (URL https:// atau /uploads/)" },
+        });
+      }
+      const parsed = validate(z.object({ proofUrl: proofUrlSchema }), req.body);
+
+      const donation = await prisma.donation.findUnique({ where: { id: req.params.id } });
+      if (!donation || donation.donorId !== req.user.id) {
+        return res.status(404).json({ message: "Donasi tidak ditemukan" });
+      }
+      const { count } = await prisma.donation.updateMany({
+        where: { id: donation.id, donorId: req.user.id, status: "PENDING" },
+        data: { status: "PROOF_SUBMITTED", proofUrl: parsed.proofUrl },
       });
+      if (count === 0) {
+        return res.status(409).json({
+          message: `Donasi berstatus ${donation.status}, bukti tidak dapat dikirim`,
+        });
+      }
+      return res.json(ok(await prisma.donation.findUnique({ where: { id: donation.id } })));
     }
 
     const donation = await prisma.donation.findUnique({ where: { id: req.params.id } });

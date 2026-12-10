@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { ok } from "../lib/response.js";
+import { optionalAuth } from "../middleware/optionalAuth.js";
 
 // GET /api/dashboard/summary: publik. Selalu berisi 3 pilar
 //   (INFORM / SUPPORT / IMPACT). Kalau ada sesi login, ditambah bagian
@@ -11,17 +12,6 @@ import { ok } from "../lib/response.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const num = (v) => Number(v ?? 0);
-
-// Versi ringan requireAuth: tidak menolak kalau belum login.
-async function currentUser(req) {
-  const userId = req.session?.userId;
-  if (!userId) return null;
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: { organization: true },
-  });
-  return user && user.status === "ACTIVE" ? user : null;
-}
 
 async function publicPillars() {
   const now = new Date();
@@ -120,9 +110,9 @@ async function donorSection(user) {
 
 const router = Router();
 
-router.get("/summary", async (req, res, next) => {
+router.get("/summary", optionalAuth, async (req, res, next) => {
   try {
-    const user = await currentUser(req);
+    const user = req.user ?? null;
     const pillars = await publicPillars();
 
     let me = null;
@@ -130,14 +120,70 @@ router.get("/summary", async (req, res, next) => {
     else if (user?.role === "ORGANIZATION") me = await organizationSection(user);
     else if (user?.role === "DONOR") me = await donorSection(user);
 
-    res.json(ok({ role: user?.role ?? "PUBLIC", pillars, me, generatedAt: new Date() }));
+    // recentTransactions: 5 donasi VERIFIED terbaru — bentuknya sama dengan
+    // yang dibaca frontend (referenceCode, amount, verifiedAt, status, campaign).
+    const [recentTransactions, verifiedOrgCount] = await Promise.all([
+      prisma.donation.findMany({
+        where: { status: "VERIFIED" },
+        orderBy: [{ verifiedAt: "desc" }, { id: "asc" }],
+        take: 5,
+        select: {
+          id: true,
+          referenceCode: true,
+          amount: true,
+          status: true,
+          verifiedAt: true,
+          createdAt: true,
+          campaign: { select: { id: true, title: true } },
+          donor: { select: { name: true } },
+        },
+      }),
+      prisma.organization.count({ where: { verificationStatus: "VERIFIED" } }),
+    ]);
+
+    // Antrean admin di level atas untuk AdminDashboard (bila login sebagai ADMIN).
+    let pendingOrganizations;
+    let pendingCampaigns;
+    let pendingDonations;
+    if (user?.role === "ADMIN") {
+      [pendingOrganizations, pendingCampaigns, pendingDonations] = [
+        me.queue.organizationsToVerify,
+        me.queue.campaignsToReview,
+        me.queue.donationsToVerify,
+      ];
+    }
+    // totalDisbursed/totalVerifiedDonations (nominal dana, bukan jumlah baris)
+    // dipromosikan ke level atas karena itu yang dibaca Dashboard publik.
+    res.json(
+      ok({
+        role: user?.role ?? "PUBLIC",
+        pillars,
+        me,
+        generatedAt: new Date(),
+        totalDisbursed: pillars.impact.totalDisbursed,
+        totalVerifiedDonations: pillars.support.totalDonated,
+        totalDonors: pillars.support.donors,
+        verifiedOrganizations: verifiedOrgCount,
+        activeCampaigns: pillars.support.activeCampaigns,
+        publishedCampaigns: pillars.support.activeCampaigns,
+        recentTransactions,
+        ...(pendingOrganizations !== undefined
+          ? { pendingOrganizations, pendingCampaigns, pendingDonations }
+          : {}),
+      })
+    );
   } catch (err) {
     next(err);
   }
 });
 
-router.get("/trending", async (_req, res, next) => {
+// Bentuk ARRAY datar berperingkat — Home.jsx/Dashboard.jsx membaca res.data
+// sebagai array isu dengan { id, title, slug, category, score }. ?limit=
+// dihormati (default 5, maks 20). Objek rincian per-kategori tetap disertakan
+// sebagai kunci tambahan untuk konsumen API lain.
+router.get("/trending", async (req, res, next) => {
   try {
+    const limit = Math.min(20, Math.max(1, parseInt(req.query.limit ?? "5", 10) || 5));
     const since = new Date(Date.now() - 7 * DAY);
 
     const [news, issueGroups, campaignGroups] = await Promise.all([
@@ -160,14 +206,32 @@ router.get("/trending", async (_req, res, next) => {
       }),
     ]);
 
-    // Isu diurutkan dari jumlah berita 7 hari, kampanye dari dana terverifikasi 7 hari.
-    const topIssues = issueGroups.sort((a, b) => b._count - a._count).slice(0, 5);
+    // Skor isu = berita 7 hari + 2 × kampanye PUBLISHED baru 7 hari (formula §10).
+    const campaignCountByIssue = new Map(
+      (
+        await prisma.campaign.groupBy({
+          by: ["issueId"],
+          where: { status: "PUBLISHED", createdAt: { gte: since } },
+          _count: true,
+        })
+      ).map((r) => [r.issueId, r._count])
+    );
+
+    const topIssues = issueGroups
+      .map((g) => ({
+        issueId: g.issueId,
+        newsCount: g._count,
+        score: g._count + 2 * (campaignCountByIssue.get(g.issueId) ?? 0),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit);
+
     const topCampaigns = campaignGroups.sort((a, b) => num(b._sum.amount) - num(a._sum.amount)).slice(0, 5);
 
     const [issues, campaigns] = await Promise.all([
       prisma.issue.findMany({
         where: { id: { in: topIssues.map((i) => i.issueId) }, status: "PUBLISHED" },
-        select: { id: true, title: true, slug: true, category: true },
+        select: { id: true, title: true, slug: true, category: true, summary: true, location: true },
       }),
       prisma.campaign.findMany({
         where: { id: { in: topCampaigns.map((c) => c.campaignId) } },
@@ -175,13 +239,21 @@ router.get("/trending", async (_req, res, next) => {
       }),
     ]);
 
+    // Array datar untuk frontend (item.score dipakai Home/Dashboard), urut skor.
+    const items = topIssues
+      .map((g) => {
+        const issue = issues.find((i) => i.id === g.issueId);
+        if (!issue) return null;
+        return { ...issue, newsCount: g.newsCount, score: g.score };
+      })
+      .filter(Boolean);
+
+    // res.data = array datar (itu yang dibaca frontend); rincian per-kategori
+    // ikut sebagai meta.
     res.json(
-      ok({
+      ok(items, {
         windowDays: 7,
         note: "Dihitung dari data internal RuangAksi 7 hari terakhir, bukan tren real-time",
-        issues: topIssues
-          .map((g) => ({ ...issues.find((i) => i.id === g.issueId), newsCount: g._count }))
-          .filter((i) => i.id),
         campaigns: topCampaigns
           .map((g) => ({
             ...campaigns.find((c) => c.id === g.campaignId),

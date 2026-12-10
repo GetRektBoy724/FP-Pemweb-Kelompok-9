@@ -33,7 +33,7 @@ async function get(path, cookie) {
 
 async function uploadProof(donationId, cookie) {
   const form = new FormData();
-  form.append("proof", new Blob([Buffer.from("fake-png")], { type: "image/png" }), "bukti.png");
+  form.append("proof", new Blob([Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.from("-test")])], { type: "image/png" }), "bukti.png");
   return fetch(`${BASE_URL}/api/donations/${donationId}/proof`, {
     method: "POST",
     headers: { Cookie: cookie },
@@ -272,7 +272,109 @@ test("dashboard trending 7 hari dari data internal", async () => {
   const res = await get("/api/dashboard/trending");
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.equal(body.data.windowDays, 7);
-  assert.ok(Array.isArray(body.data.campaigns));
-  assert.ok(Array.isArray(body.data.news));
+  // data = array datar isu berperingkat (kontrak frontend, Lampiran C);
+  // rincian per-kategori berpindah ke meta.
+  assert.ok(Array.isArray(body.data));
+  assert.equal(body.meta.windowDays, 7);
+  assert.ok(Array.isArray(body.meta.campaigns));
+  assert.ok(Array.isArray(body.meta.news));
+});
+
+// ===== Uji seam frontend-backend (perbaikan review PR #6) =====
+// Kontrak bentuk respons yang dibaca frontend D (Lampiran C) dikunci di sini
+// supaya perubahan nama field di masa depan langsung gagal tes.
+
+test("seam: POST /donations menerima referenceCode dari donatur (B.1)", async () => {
+  const res = await post("/api/donations", {
+    campaignId: openCampaign.id,
+    amount: 25000,
+    referenceCode: "SEAM-" + Date.now(),
+  }, donor);
+  assert.equal(res.status, 201);
+  const { data } = await res.json();
+  assert.equal(data.referenceCode.startsWith("SEAM-"), true);
+  await prisma.donation.deleteMany({ where: { id: data.id } }).catch(() => {});
+});
+
+test("seam: referenceCode duplikat → 409 (P2002)", async () => {
+  const code = "DUP-" + Date.now();
+  const first = await post("/api/donations", { campaignId: openCampaign.id, amount: 25000, referenceCode: code }, donor);
+  assert.equal(first.status, 201);
+  const { data: created } = await first.json();
+  const second = await post("/api/donations", { campaignId: openCampaign.id, amount: 25000, referenceCode: code }, donor2);
+  assert.equal(second.status, 409);
+  const body = await second.json();
+  assert.match(body.message, /sudah ada|bertentangan/i);
+  await prisma.donation.delete({ where: { id: created.id } }).catch(() => {});
+});
+
+test("seam: proof JSON {proofUrl} diterima (mode simulasi frontend)", async () => {
+  const created = await post("/api/donations", { campaignId: openCampaign.id, amount: 30000 }, donor);
+  assert.equal(created.status, 201);
+  const { data } = await created.json();
+  const res = await post(`/api/donations/${data.id}/proof`, { proofUrl: "https://contoh.org/bukti.jpg" }, donor);
+  assert.equal(res.status, 200);
+  const { data: updated } = await res.json();
+  assert.equal(updated.status, "PROOF_SUBMITTED");
+  assert.equal(updated.proofUrl, "https://contoh.org/bukti.jpg");
+  await prisma.donation.delete({ where: { id: data.id } }).catch(() => {});
+});
+
+test("seam: proof JSON dengan scheme tidak valid → 422", async () => {
+  const created = await post("/api/donations", { campaignId: openCampaign.id, amount: 30000 }, donor);
+  const { data } = await created.json();
+  const res = await post(`/api/donations/${data.id}/proof`, { proofUrl: "javascript:alert(1)" }, donor);
+  assert.equal(res.status, 422);
+  const body = await res.json();
+  assert.ok(body.errors.proofUrl);
+  await prisma.donation.delete({ where: { id: data.id } }).catch(() => {});
+});
+
+test("seam: /dashboard/summary memuat field level-atas yang dibaca Dashboard.jsx", async () => {
+  const res = await get("/api/dashboard/summary");
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  for (const key of [
+    "totalDisbursed",
+    "totalVerifiedDonations",
+    "totalDonors",
+    "activeCampaigns",
+    "recentTransactions",
+  ]) {
+    assert.ok(key in data, `field ${key} hilang dari summary`);
+  }
+  assert.ok(Array.isArray(data.recentTransactions));
+  if (data.recentTransactions.length > 0) {
+    const tx = data.recentTransactions[0];
+    assert.ok(tx.referenceCode !== undefined);
+    assert.ok(tx.amount !== undefined);
+  }
+});
+
+test("seam: /dashboard/trending mengembalikan ARRAY datar dengan score + ?limit", async () => {
+  const res = await get("/api/dashboard/trending?limit=3");
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  assert.ok(Array.isArray(data), "data harus array datar untuk Home/Dashboard.jsx");
+  assert.ok(data.length <= 3, "?limit=3 dihormati");
+  if (data.length > 0) {
+    assert.ok(data[0].score !== undefined, "item.score wajib ada");
+    assert.ok(data[0].title !== undefined);
+    assert.ok(data[0].slug !== undefined);
+  }
+});
+
+test("seam: laporan menerima evidenceUrl JSON (mode simulasi OrgReports.jsx)", async () => {
+  // Kampanye milik org1 (openCampaign) — org login punya akses.
+  const res = await post(`/api/campaigns/${openCampaign.id}/reports`, {
+    amount: 10000,
+    purpose: "Uji seam evidenceUrl JSON",
+    recipientOrPartner: "Mitra Uji",
+    reportDate: new Date().toISOString().slice(0, 10),
+    evidenceUrl: "https://contoh.org/bukti-penyaluran.jpg",
+  }, org1);
+  assert.equal(res.status, 201);
+  const { data } = await res.json();
+  assert.equal(data.evidenceUrl, "https://contoh.org/bukti-penyaluran.jpg");
+  await prisma.disbursementReport.delete({ where: { id: data.id } }).catch(() => {});
 });
