@@ -187,7 +187,7 @@ export default function OrgCampaigns() {
     },
     {
       key: "actions",
-      label: "Aksi State Machine",
+      label: "Aksi Kampanye",
       render: (r) => {
         const busy = actionBusyId === r.id;
         const canEdit = ["DRAFT", "REJECTED"].includes(r.status);
@@ -275,7 +275,7 @@ export default function OrgCampaigns() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-burgundy">
-            Portal Organisasi • State Machine R1
+            Portal Organisasi • Kelola Kampanye
           </p>
           <h1 className="mt-1 font-serif text-3xl font-extrabold text-ink">Kelola Kampanye</h1>
           <p className="mt-1 text-sm text-ink-muted">

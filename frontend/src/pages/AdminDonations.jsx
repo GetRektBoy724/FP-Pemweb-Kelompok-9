@@ -56,7 +56,7 @@ export default function AdminDonations() {
     try {
       await api(`/donations/${don.id}/verify`, { method: "POST" });
       setSuccess(
-        `Donasi ${don.referenceCode} (${formatRupiah(don.amount)}) berhasil diverifikasi dalam transaksi multi-record.`
+        `Donasi ${don.referenceCode} (${formatRupiah(don.amount)}) berhasil diverifikasi dan tercatat aman.`
       );
       fetchDonations();
     } catch (err) {
@@ -181,7 +181,7 @@ export default function AdminDonations() {
     <div className="space-y-6">
       <div>
         <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-burgundy">
-          Panel Admin • Domain Anggota C
+          Panel Admin • Verifikasi Donasi
         </p>
         <h1 className="mt-1 font-serif text-3xl font-extrabold text-ink">
           Verifikasi Bukti Donasi

@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import FormField, { inputClass } from "../components/FormField";
 import StatusBadge from "../components/StatusBadge";
 import { EmptyState, ErrorBanner, LoadingState, SuccessBanner } from "../components/StateViews";
-import { api, ensureArray, formatDate, formatRupiah, safeExternalHref, toDateInputValue } from "../lib/api";
+import { api, CAMPAIGN_LABELS, ensureArray, formatDate, formatRupiah, safeExternalHref, toDateInputValue } from "../lib/api";
 
 export default function OrgReports() {
   const { id: routeCampaignId } = useParams();
@@ -114,7 +114,7 @@ export default function OrgReports() {
               <option value="">-- Pilih Kampanye --</option>
               {campaigns.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.title} ({c.status})
+                  {c.title} ({CAMPAIGN_LABELS[c.status] ?? c.status})
                 </option>
               ))}
             </select>

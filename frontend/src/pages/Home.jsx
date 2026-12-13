@@ -176,7 +176,7 @@ export default function Home() {
                   <p className="text-xs text-ink-muted">Memuat isu terkini...</p>
                 ) : informList.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-paper-border bg-paper-soft/50 p-4 text-xs text-ink-muted">
-                    Belum ada isu terpublikasi dari API.{" "}
+                    Belum ada isu yang bisa ditampilkan saat ini.{" "}
                     <Link to="/issues" className="font-bold text-burgundy underline">
                       Buka daftar isu
                     </Link>
@@ -223,7 +223,7 @@ export default function Home() {
                 </div>
               </div>
               <p className="mt-2 text-xs font-bold text-ink">
-                State Machine Donasi & Verifikasi
+                Alur Donasi & Verifikasi
               </p>
 
               <div className="mt-4 space-y-2.5">
@@ -231,7 +231,7 @@ export default function Home() {
                   <p className="text-xs text-ink-muted">Memuat kampanye aktif...</p>
                 ) : campaigns.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-paper-border bg-paper-soft/50 p-4 text-xs text-ink-muted">
-                    Belum ada kampanye terpublikasi dari API.{" "}
+                    Belum ada kampanye yang bisa ditampilkan saat ini.{" "}
                     <Link to="/campaigns" className="font-bold text-burgundy underline">
                       Lihat katalog kampanye
                     </Link>
@@ -362,9 +362,9 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[0.9fr_1.1fr]">
             {/* Live Stats Cards + dashboard.jpeg mini visual */}
-            <div className="space-y-4 rounded-2xl border border-white/15 bg-white/5 p-5">
+            <div className="min-w-0 space-y-4 rounded-2xl border border-white/15 bg-white/5 p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-amber-200">
                 Live Stats Cards
               </p>
@@ -425,7 +425,7 @@ export default function Home() {
             </div>
 
             {/* Real-Time Transaction & Audit Ledger */}
-            <div className="flex flex-col justify-between rounded-2xl bg-paper p-5 text-ink shadow-lg">
+            <div className="min-w-0 flex flex-col justify-between rounded-2xl bg-paper p-5 text-ink shadow-lg">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-serif text-lg font-extrabold text-ink">
@@ -490,7 +490,7 @@ export default function Home() {
                         ))
                       ) : (
                         <p className="rounded-xl border border-dashed border-paper-border bg-white p-4 text-center text-xs text-ink-muted">
-                          Menunggu transaksi dari endpoint `/api/dashboard/summary` (Anggota C) dan `/api/campaigns`.
+                          Data transparansi sedang dimuat — ringkasan dana akan tampil segera.
                         </p>
                       )}
                     </div>

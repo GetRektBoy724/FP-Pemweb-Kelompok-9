@@ -156,6 +156,13 @@ export const CAMPAIGN_STATUS_OPTIONS = [
   { value: "CLOSED", label: "Ditutup" },
 ];
 
+// Label status dalam Bahasa Indonesia — dipakai StatusBadge & tampilan inline
+// supaya enum teknis (SUBMITTED, PROOF_SUBMITTED, dst.) tidak pernah tampil ke
+// pengguna akhir.
+export const CAMPAIGN_LABELS = Object.fromEntries(
+  CAMPAIGN_STATUS_OPTIONS.map((o) => [o.value, o.label])
+);
+
 export const DONATION_STATUS_OPTIONS = [
   { value: "PENDING", label: "Menunggu Bukti" },
   { value: "PROOF_SUBMITTED", label: "Bukti Terkirim" },

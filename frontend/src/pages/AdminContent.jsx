@@ -328,7 +328,7 @@ export default function AdminContent() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-burgundy">
-            Panel Admin • Domain Anggota B (M2M IssueNews)
+            Panel Admin • Kelola Isu & Berita
           </p>
           <h1 className="mt-1 font-serif text-3xl font-extrabold text-ink">
             Kelola Konten Isu & Berita

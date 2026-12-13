@@ -94,7 +94,7 @@ export default function DonateForm() {
         body: { proofUrl },
       });
       setCreatedDonation(res.data ?? { ...createdDonation, status: "PROOF_SUBMITTED", proofUrl });
-      setSuccess("Bukti transfer berhasil dikirim (PROOF_SUBMITTED) dan masuk antrean verifikasi admin.");
+      setSuccess("Bukti transfer berhasil dikirim dan masuk antrean verifikasi admin.");
     } catch (err) {
       setError(err);
     } finally {
@@ -212,7 +212,7 @@ export default function DonateForm() {
               Aktifkan rincian alokasi dana (DonationAllocation — relasi induk–detail)
             </label>
             <p className="mt-1 text-xs text-ink-muted">
-              Jika diaktifkan, total nominal alokasi tidak boleh melebihi nominal donasi (aturan R2 backend).
+              Jika diaktifkan, total nominal alokasi tidak boleh melebihi nominal donasi.
             </p>
 
             {useAllocations ? (
@@ -320,7 +320,7 @@ export default function DonateForm() {
                 disabled={uploadingProof || createdDonation.status === "PROOF_SUBMITTED"}
                 className="rounded-xl bg-burgundy px-5 py-2.5 text-sm font-bold text-white transition hover:bg-burgundy-light disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {uploadingProof ? "Mengirim bukti..." : "Kirim Bukti (PROOF_SUBMITTED)"}
+                {uploadingProof ? "Mengirim bukti..." : "Kirim Bukti Transfer"}
               </button>
               <Link
                 to="/my-donations"
