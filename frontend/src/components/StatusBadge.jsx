@@ -20,20 +20,24 @@ const STATUS_STYLES = {
   AUDIT: "bg-sky-50 text-sky-800 border-sky-200",
 };
 
+// Label manusia (Bahasa Indonesia) — kode enum teknis tidak boleh tampil ke
+// pengguna. `label` prop tetap menimpa untuk kasus khusus (mis. filter tab).
 const STATUS_LABELS = {
-  DRAFT: "DRAFT",
-  SUBMITTED: "SUBMITTED",
-  UNDER_REVIEW: "UNDER_REVIEW",
-  PUBLISHED: "PUBLISHED",
-  REJECTED: "REJECTED",
-  WITHDRAWN: "WITHDRAWN",
-  CLOSED: "CLOSED",
-  PENDING: "PENDING",
-  PROOF_SUBMITTED: "PROOF_SUBMITTED",
-  VERIFIED: "VERIFIED",
-  CANCELLED: "CANCELLED",
-  ACTIVE: "ACTIVE",
-  ARCHIVED: "ARCHIVED",
+  // Campaign
+  DRAFT: "Draft",
+  SUBMITTED: "Diajukan",
+  UNDER_REVIEW: "Sedang Direview",
+  PUBLISHED: "Tayang",
+  REJECTED: "Ditolak",
+  WITHDRAWN: "Ditarik",
+  CLOSED: "Selesai",
+  // Donation & Organization
+  PENDING: "Menunggu Bukti",
+  PROOF_SUBMITTED: "Bukti Terkirim",
+  VERIFIED: "Terverifikasi",
+  CANCELLED: "Dibatalkan",
+  ACTIVE: "Aktif",
+  ARCHIVED: "Diarsipkan",
 };
 
 export default function StatusBadge({ status, label, className = "" }) {

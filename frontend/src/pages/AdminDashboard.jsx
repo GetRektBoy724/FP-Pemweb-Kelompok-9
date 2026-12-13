@@ -66,7 +66,7 @@ export default function AdminDashboard() {
             </div>
             <h1 className="mt-3 font-serif text-3xl font-extrabold">Dashboard Admin RuangAksi</h1>
             <p className="mt-1.5 text-xs leading-relaxed text-paper-soft/85">
-              Pantau antrean verifikasi organisasi, moderasi kampanye, verifikasi bukti donasi transaksi multi-record, dan jejak audit.
+              Pantau antrean verifikasi organisasi, moderasi kampanye, verifikasi bukti donasi, dan jejak audit.
             </p>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -138,7 +138,7 @@ export default function AdminDashboard() {
               className="rounded-2xl border border-paper-border bg-white p-5 shadow-sm transition hover:border-burgundy"
             >
               <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                Bukti Donasi PROOF_SUBMITTED
+                Bukti Donasi Menunggu Verifikasi
               </p>
               <p className="mt-2 font-serif text-3xl font-extrabold text-ink">
                 {summary?.pendingDonations ?? pendingDonations.length}

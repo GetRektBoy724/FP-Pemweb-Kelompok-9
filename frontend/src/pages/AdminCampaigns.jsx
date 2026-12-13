@@ -200,7 +200,7 @@ export default function AdminCampaigns() {
     <div className="space-y-6">
       <div>
         <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-burgundy">
-          Panel Admin • Domain Anggota B
+          Panel Admin • Moderasi Kampanye
         </p>
         <h1 className="mt-1 font-serif text-3xl font-extrabold text-ink">Moderasi Kampanye</h1>
         <p className="mt-1 text-sm text-ink-muted">

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import StatusBadge from "../components/StatusBadge";
+import NewsCard from "../components/NewsCard";
 import { ErrorBanner } from "../components/StateViews";
 import {
   api,
@@ -10,43 +11,11 @@ import {
   CATEGORY_LABELS,
 } from "../lib/api";
 
-const teamRoles = [
-  {
-    code: "Anggota A",
-    role: "Backend Lead",
-    scope: "Auth, User & Organization",
-    points: ["Identity & role guard", "Organization verification", "Audit log helper"],
-  },
-  {
-    code: "Anggota B",
-    role: "Backend",
-    scope: "Issue, News & Campaign",
-    points: ["M2M IssueNews curator", "State machine R1", "DRAFT → PUBLISHED"],
-  },
-  {
-    code: "Anggota C",
-    role: "DB & Financials",
-    scope: "Donation, Report & Dashboard",
-    points: ["Prisma schema & seed", "Transaction safety R2/R3", "SUM aggregator"],
-  },
-  {
-    code: "Anggota D",
-    role: "Frontend Lead",
-    scope: "UI/UX Architecture",
-    points: ["Vite + Tailwind CSS", "React Router portals", "16+ UI pages & states"],
-  },
-];
-
-const timelinePhases = [
-  { week: "Minggu 14", title: "Setup & Kontrak", desc: "Schema Prisma, seed, kontrak API & UI foundation" },
-  { week: "Minggu 15", title: "Integrasi Vertikal", desc: "Auth, kampanye, transaksi verifikasi & dashboard" },
-  { week: "Minggu 16", title: "Demo & Hardening", desc: "Positive/negative case, audit konsistensi & PR" },
-];
-
 export default function Home() {
   const [issues, setIssues] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [trending, setTrending] = useState([]);
+  const [news, setNews] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -55,11 +24,12 @@ export default function Home() {
   const loadDashboardData = useCallback(async () => {
     setError(null);
     try {
-      const [issuesRes, campRes, trendRes, sumRes] = await Promise.allSettled([
+      const [issuesRes, campRes, trendRes, sumRes, newsRes] = await Promise.allSettled([
         api("/issues?limit=2&sort=newest"),
         api("/campaigns?limit=3&sort=newest"),
         api("/dashboard/trending?limit=3"),
         api("/dashboard/summary"),
+        api("/news?limit=3&sort=newest"),
       ]);
 
       if (issuesRes.status === "fulfilled") {
@@ -70,6 +40,9 @@ export default function Home() {
       }
       if (trendRes.status === "fulfilled") {
         setTrending(ensureArray(trendRes.value.data));
+      }
+      if (newsRes.status === "fulfilled") {
+        setNews(ensureArray(newsRes.value.data));
       }
       if (sumRes.status === "fulfilled" && sumRes.value.data && !sumRes.value.data.message) {
         setSummary(sumRes.value.data);
@@ -115,17 +88,12 @@ export default function Home() {
           <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-burgundy">
             01 / GERAKAN BERSAMA
           </p>
-          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-paper-border bg-white px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted shadow-sm">
-            <span>Kolaborasi 4 Mahasiswa</span>
-            <span>•</span>
-            <span>Final Project Pemrograman Web</span>
-          </div>
-          <h1 className="mt-5 font-serif text-3xl font-extrabold leading-[1.15] tracking-tight text-ink sm:text-5xl">
+          <h1 className="mt-4 font-serif text-3xl font-extrabold leading-[1.15] tracking-tight text-ink sm:text-5xl">
             Satu Ruang, Sejuta Aksi: Ketika Kepedulian Bertemu Transparansi Nyata.
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
             Menghubungkan isu sosial, kampanye donasi terverifikasi, dan transparansi mutlak dari hulu ke hilir.
-            Dikelola terstruktur oleh 4 anggota, dipantau langsung oleh publik.
+            Pantau isu terkini, dukung kampanye organisasi terverifikasi, dan lihat sendiri ke mana dana disalurkan.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -208,7 +176,7 @@ export default function Home() {
                   <p className="text-xs text-ink-muted">Memuat isu terkini...</p>
                 ) : informList.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-paper-border bg-paper-soft/50 p-4 text-xs text-ink-muted">
-                    Belum ada isu terpublikasi dari API.{" "}
+                    Belum ada isu yang bisa ditampilkan saat ini.{" "}
                     <Link to="/issues" className="font-bold text-burgundy underline">
                       Buka daftar isu
                     </Link>
@@ -255,7 +223,7 @@ export default function Home() {
                 </div>
               </div>
               <p className="mt-2 text-xs font-bold text-ink">
-                State Machine Donasi & Verifikasi
+                Alur Donasi & Verifikasi
               </p>
 
               <div className="mt-4 space-y-2.5">
@@ -263,7 +231,7 @@ export default function Home() {
                   <p className="text-xs text-ink-muted">Memuat kampanye aktif...</p>
                 ) : campaigns.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-paper-border bg-paper-soft/50 p-4 text-xs text-ink-muted">
-                    Belum ada kampanye terpublikasi dari API.{" "}
+                    Belum ada kampanye yang bisa ditampilkan saat ini.{" "}
                     <Link to="/campaigns" className="font-bold text-burgundy underline">
                       Lihat katalog kampanye
                     </Link>
@@ -394,9 +362,9 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[0.9fr_1.1fr]">
             {/* Live Stats Cards + dashboard.jpeg mini visual */}
-            <div className="space-y-4 rounded-2xl border border-white/15 bg-white/5 p-5">
+            <div className="min-w-0 space-y-4 rounded-2xl border border-white/15 bg-white/5 p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-amber-200">
                 Live Stats Cards
               </p>
@@ -457,7 +425,7 @@ export default function Home() {
             </div>
 
             {/* Real-Time Transaction & Audit Ledger */}
-            <div className="flex flex-col justify-between rounded-2xl bg-paper p-5 text-ink shadow-lg">
+            <div className="min-w-0 flex flex-col justify-between rounded-2xl bg-paper p-5 text-ink shadow-lg">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-serif text-lg font-extrabold text-ink">
@@ -522,7 +490,7 @@ export default function Home() {
                         ))
                       ) : (
                         <p className="rounded-xl border border-dashed border-paper-border bg-white p-4 text-center text-xs text-ink-muted">
-                          Menunggu transaksi dari endpoint `/api/dashboard/summary` (Anggota C) dan `/api/campaigns`.
+                          Data transparansi sedang dimuat — ringkasan dana akan tampil segera.
                         </p>
                       )}
                     </div>
@@ -545,56 +513,38 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 04 / TIM & RENCANA KERJA */}
-      <section id="tim" className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
+      {/* 04 / BERITA TERBARU */}
+      <section id="berita" className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-burgundy">
-              04 / TIM & RENCANA KERJA
+              04 / BERITA TERBARU
             </p>
             <h2 className="mt-1 font-serif text-2xl font-extrabold text-ink sm:text-3xl">
-              PEMBAGIAN TUGAS & TIMELINE TIM
+              HEADLINE HARI INI
             </h2>
           </div>
-          <Link to="/login" className="text-xs font-extrabold text-burgundy hover:underline">
-            Coba akun demo →
+          <Link to="/news" className="text-xs font-extrabold text-burgundy hover:underline">
+            Semua berita →
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {teamRoles.map((member) => (
-            <div
-              key={member.code}
-              className="rounded-2xl border border-paper-border bg-white p-5 shadow-sm"
-            >
-              <p className="font-serif text-lg font-extrabold text-ink">
-                {member.code}{" "}
-                <span className="text-sm font-semibold text-burgundy">({member.role})</span>
-              </p>
-              <p className="mt-0.5 text-xs font-semibold text-ink-muted">{member.scope}</p>
-              <ul className="mt-3 space-y-1 text-xs text-ink-muted">
-                {member.points.map((pt) => (
-                  <li key={pt}>• {pt}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-8 grid gap-4 rounded-2xl border border-paper-border bg-white p-6 md:grid-cols-3">
-          {timelinePhases.map((phase) => (
-            <div key={phase.week} className="flex items-start gap-3">
-              <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-burgundy" />
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-burgundy">
-                  {phase.week}
-                </p>
-                <p className="font-serif text-base font-bold text-ink">{phase.title}</p>
-                <p className="mt-0.5 text-xs text-ink-muted">{phase.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        {loading ? (
+          <p className="text-sm text-ink-muted">Memuat berita terbaru...</p>
+        ) : news.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-paper-border bg-paper-soft/50 p-6 text-center text-sm text-ink-muted">
+            Belum ada berita terpublikasi.{" "}
+            <Link to="/news" className="font-bold text-burgundy underline">
+              Buka halaman berita
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {news.map((item) => (
+              <NewsCard key={item.id} news={item} />
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

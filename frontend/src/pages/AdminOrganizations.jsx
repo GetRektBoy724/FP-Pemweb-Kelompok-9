@@ -156,7 +156,7 @@ export default function AdminOrganizations() {
     <div className="space-y-6">
       <div>
         <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-burgundy">
-          Panel Admin • Domain Anggota A
+          Panel Admin • Verifikasi Organisasi
         </p>
         <h1 className="mt-1 font-serif text-3xl font-extrabold text-ink">Verifikasi Organisasi</h1>
         <p className="mt-1 text-sm text-ink-muted">

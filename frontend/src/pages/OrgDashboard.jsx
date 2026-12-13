@@ -77,7 +77,7 @@ export default function OrgDashboard() {
             <p className="mt-0.5 text-sm">
               {org.verificationStatus === "VERIFIED"
                 ? "Organisasi terverifikasi — Anda dapat mengajukan kampanye untuk dipublikasikan."
-                : "Hanya organisasi VERIFIED yang dapat mengajukan kampanye ke publik (aturan R2)."}
+                : "Hanya organisasi terverifikasi yang dapat mengajukan kampanye ke publik."}
             </p>
           </div>
           <StatusBadge status={org.verificationStatus} />
@@ -104,7 +104,7 @@ export default function OrgDashboard() {
             </p>
           </div>
           <div className="col-span-3 rounded-xl border border-paper-border bg-white p-3 text-xs text-ink-muted">
-            Alur State Machine: <strong>DRAFT → SUBMITTED → UNDER_REVIEW → PUBLISHED → CLOSED</strong>.
+            Perjalanan kampanye Anda: <strong>Draft → Diajukan → Direview → Tayang → Selesai</strong>.
             Kampanye <strong>REJECTED</strong> dapat diperbaiki dan diajukan ulang.
           </div>
         </div>
