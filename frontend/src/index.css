@@ -16,11 +16,34 @@
      terlihat di latar terang maupun gelap (aksesibilitas keyboard). */
   a:focus-visible,
   button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
   [role="button"]:focus-visible,
   summary:focus-visible {
     outline: 2px solid #52161e;
     outline-offset: 2px;
     border-radius: 4px;
     box-shadow: 0 0 0 4px rgba(250, 246, 240, 0.9);
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    z-index: 200;
+    top: 0.75rem;
+    left: 0.75rem;
+    transform: translateY(-160%);
+    border-radius: 0.75rem;
+    background: #52161e;
+    padding: 0.75rem 1rem;
+    color: white;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .skip-link:focus { transform: translateY(0); }
+  :where(button, input, select, textarea, a) {
+    scroll-margin-block: 6rem;
   }
 }

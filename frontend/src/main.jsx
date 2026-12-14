@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import "./index.css";
 import { AuthProvider } from "./context/AuthContext";
@@ -35,6 +35,8 @@ import AdminCampaigns from "./pages/AdminCampaigns";
 import AdminDonations from "./pages/AdminDonations";
 import AdminContent from "./pages/AdminContent";
 import AdminAudit from "./pages/AdminAudit";
+import NotFound from "./pages/NotFound";
+import { ToastProvider } from "./context/ToastContext";
 
 // Penahan crash render: payload API tak terduga tidak boleh membuat seluruh
 // aplikasi layar putih — tampilkan kartu error + tombol muat ulang.
@@ -83,7 +85,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
+        <ToastProvider>
         <ErrorBoundary>
+        <a href="#main-content" className="skip-link">Lewati ke konten utama</a>
         <Routes>
           {/* Halaman Publik */}
           <Route element={<PublicLayout />}>
@@ -97,6 +101,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             <Route path="/news" element={<NewsList />} />
             <Route path="/campaigns" element={<CampaignsList />} />
             <Route path="/campaigns/:id" element={<CampaignDetail />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
 
           {/* Portal Donatur */}
@@ -125,9 +130,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             <Route path="/admin/audit" element={<AdminAudit />} />
           </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </ErrorBoundary>
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>

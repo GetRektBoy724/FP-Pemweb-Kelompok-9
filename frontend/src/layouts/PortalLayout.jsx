@@ -33,7 +33,7 @@ export default function PortalLayout({ allowedRoles = [], title = "Portal RuangA
     return (
       <div className="flex min-h-screen flex-col bg-paper">
         <Navbar />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-12 sm:px-8">
+        <main id="main-content" tabIndex="-1" className="mx-auto w-full max-w-5xl flex-1 px-4 py-12 sm:px-8">
           <LoadingState message="Memeriksa sesi pengguna..." />
         </main>
         <Footer />
@@ -45,7 +45,7 @@ export default function PortalLayout({ allowedRoles = [], title = "Portal RuangA
     return (
       <div className="flex min-h-screen flex-col bg-paper">
         <Navbar />
-        <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-16">
+        <main id="main-content" tabIndex="-1" className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-16">
           <div className="w-full rounded-2xl border border-paper-border bg-white p-8 text-center shadow-sm">
             <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 border border-amber-200">
               HTTP 401 • Login Diperlukan
@@ -79,7 +79,7 @@ export default function PortalLayout({ allowedRoles = [], title = "Portal RuangA
     return (
       <div className="flex min-h-screen flex-col bg-paper">
         <Navbar />
-        <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-16">
+        <main id="main-content" tabIndex="-1" className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-16">
           <div className="w-full rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
             <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 border border-red-200">
               HTTP 403 • Akses Ditolak
@@ -165,7 +165,7 @@ export default function PortalLayout({ allowedRoles = [], title = "Portal RuangA
           ) : null}
         </aside>
 
-        <main className="min-w-0">
+        <main id="main-content" tabIndex="-1" className="min-w-0 outline-none">
           <Outlet />
         </main>
       </div>
