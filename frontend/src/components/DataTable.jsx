@@ -56,7 +56,8 @@ export default function DataTable({
             {onSearchChange ? (
               <div className="min-w-[220px] flex-1">
                 <input
-                  type="text"
+                  type="search"
+                  aria-label={searchPlaceholder}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={searchPlaceholder}

@@ -4,6 +4,12 @@
 // Handler 401 global: didaftarkan oleh AuthContext agar sesi kedaluwarsa
 // otomatis mengosongkan user + arahkan ke /login (bukan banner error per halaman).
 const PUBLIC_PATHS = ["/auth/", "/me"];
+
+function notifyMutation(type, message) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("ruangaksi:toast", { detail: { type, message } }));
+  }
+}
 let unauthorizedHandler = null;
 export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = typeof fn === "function" ? fn : null;
@@ -42,10 +48,23 @@ export async function api(path, { method = "GET", body, headers } = {}) {
       if (res.status === 401 && !PUBLIC_PATHS.some((p) => path.startsWith(p))) {
         unauthorizedHandler?.();
       }
-      const err = new Error(json.message ?? `Terjadi kesalahan (${res.status})`);
+      const message = json.message ?? `Terjadi kesalahan (${res.status})`;
+      if (method !== "GET") notifyMutation("error", message);
+      const err = new Error(message);
       err.status = res.status;
       err.errors = json.errors ?? null;
       throw err;
+    }
+    if (method !== "GET") {
+      const successMessages = [
+        ["/auth/login", "Berhasil masuk ke akun."],
+        ["/auth/logout", "Berhasil keluar dari akun."],
+        ["/organizations/register", "Pendaftaran organisasi berhasil dikirim."],
+        ["/donations", "Donasi berhasil dikirim."],
+      ];
+      const matchedMessage = successMessages.find(([prefix]) => path === prefix || (prefix === "/donations" && path.startsWith(prefix)));
+      const fallback = matchedMessage?.[1] ?? (method === "POST" ? "Tindakan berhasil diproses." : "Perubahan berhasil disimpan.");
+      notifyMutation("success", json.message ?? fallback);
     }
     return json;
   } catch (thrown) {
@@ -56,6 +75,9 @@ export async function api(path, { method = "GET", body, headers } = {}) {
       stale.stale = true;
       stale.status = 0;
       throw stale;
+    }
+    if (method !== "GET" && !thrown.status) {
+      notifyMutation("error", "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
     }
     throw thrown;
   } finally {

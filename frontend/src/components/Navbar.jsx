@@ -31,7 +31,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-paper-border bg-paper/95 backdrop-blur">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
+      <nav aria-label="Navigasi utama" className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
         <Link to="/" className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-burgundy font-serif text-lg font-bold text-white shadow-sm">
             R
@@ -120,14 +120,15 @@ export default function Navbar() {
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
           aria-label="Menu navigasi"
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-navigation"
           className="rounded-xl border border-paper-border bg-white px-3 py-2 text-xs font-bold text-ink lg:hidden"
         >
           {mobileOpen ? "Tutup ✕" : "Menu ☰"}
         </button>
       </nav>
 
-      {mobileOpen ? (
-        <div className="border-t border-paper-border bg-white px-4 py-4 lg:hidden">
+      <div id="mobile-navigation" hidden={!mobileOpen} className="border-t border-paper-border bg-white px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-2">
             {navItems.map((item) => (
               <NavLink
@@ -195,7 +196,6 @@ export default function Navbar() {
             )}
           </div>
         </div>
-      ) : null}
     </header>
   );
 }
