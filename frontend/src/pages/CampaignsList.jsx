@@ -33,6 +33,22 @@ export default function CampaignsList() {
   // Search params adalah sumber state: refresh, tautan bersama, serta tombol back/forward
   // memulihkan filter yang sama saat refresh atau tautan dibagikan.
 
+  // Kanonikalisasi: nilai tidak valid di URL (mis. ?status=HACKED) dibersihkan oleh
+  // readFilters untuk fetch, tapi URL aslinya masih menampilkan nilai sampah. Efek ini
+  // menulis ulang URL ke bentuk tersanitasi sekali saja saat mount (dan saat searchParams
+  // berubah menjadi nilai invalid dari luar), sehingga address bar selalu konsisten
+  // dengan apa yang ditampilkan halaman.
+  useEffect(() => {
+    const needsRewrite = URL_KEYS.some((key) => (searchParams.get(key) ?? DEFAULTS[key]) !== filters[key]);
+    if (!needsRewrite) return;
+    const params = new URLSearchParams();
+    URL_KEYS.forEach((key) => {
+      if (filters[key] !== DEFAULTS[key]) params.set(key, filters[key]);
+    });
+    setSearchParams(params, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
   useEffect(() => {
     api("/issues?limit=100")
       .then((res) => setIssuesOptions(ensureArray(res.data)))
